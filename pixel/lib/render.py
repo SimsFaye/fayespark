@@ -207,7 +207,7 @@ def render(parts, margin=1, floor_shadow=None, seed=0):
                 level += tex.get((i, j), 0) * part.tex
             if len(res) > 3:  # 半透明（玻璃反光），不参与描边
                 part_buf[j][i] = -2
-                glass_buf[j][i] = palette.pick(ramp, dither(level, i, j, amp)) + (res[3],)
+                glass_buf[j][i] = (palette.pick(ramp, dither(level, i, j, amp)) + (res[3],), part.name)
                 continue
             top = len(palette.RAMPS[ramp]) - 1
             part_buf[j][i] = best_k
@@ -227,7 +227,7 @@ def render(parts, margin=1, floor_shadow=None, seed=0):
                 img.px[j][i] = palette.pick(ramp_buf[j][i], level_buf[j][i]) + (255,)
                 names[j][i] = parts[k].name
             elif glass_buf[j][i]:
-                img.px[j][i] = glass_buf[j][i]
+                img.px[j][i], names[j][i] = glass_buf[j][i]
             elif shadow_buf[j][i]:
                 shadow.px[j][i] = palette.SHADOW + (shadow_buf[j][i],)
     return Result(img, shadow, (-umin, -vmin), names, umin, vmin, ramp_buf)

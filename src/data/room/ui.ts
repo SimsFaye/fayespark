@@ -3,8 +3,8 @@ export const ui = {
     title: 'Fayespark',
     description: "Faye's little pixel living room. Come in, sit by the fire.",
     roomLabel:
-        "Faye's living room: an armchair by the window, a fire in the fireplace, a plant, a rug, a small side table, a wall of photos under warm string lights, and a low bookshelf with a record player on top.",
-    hint: 'Try the notebook on the table, the window, the photos, the books, or the record player.',
+        "Faye's living room: an armchair by the window, a fire in the fireplace, a plant, a rug, a small side table, a wall of photos under warm string lights, a low bookshelf with a record player on top, and a drinks cart.",
+    hint: 'Try the notebook on the table, the window, the photos, the books, the record player, or the drinks cart.',
     close: 'Close',
     notebook: {
         label: "Notebook: open Faye's old blog",
@@ -35,6 +35,13 @@ export const ui = {
         label: 'Record player: click to play or stop a record',
         playing: (title: string) => `Now playing: ${title}`,
         stopped: 'The record stops.'
+    },
+    drinks: {
+        label: 'Drinks cart: make yourself something to drink',
+        title: 'Something to drink?',
+        intro: 'Pick one. It will wait for you on the side table.',
+        brewing: (name: string) => `Making a ${name}...`,
+        ready: (name: string) => `Your ${name} is on the side table.`
     },
     sound: {
         label: 'Room sounds',

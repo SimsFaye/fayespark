@@ -4,6 +4,7 @@
 import manifest from '../../../public/room/manifest.json';
 import * as atmosphere from '../../data/room/atmosphere';
 import bookList from '../../data/room/books.json';
+import { coolMinutes, drinkKey, drinks } from '../../data/room/drinks';
 import { music } from '../../data/room/music';
 import { albumHref, focusLight, interactive, notebookLinks } from '../../data/room/objects';
 import { photos } from '../../data/room/photos';
@@ -26,6 +27,9 @@ type Entry = {
     souvenir?: string;
     date?: string;
     player?: boolean;
+    brew?: string;
+    cup?: string;
+    hot?: boolean;
 };
 type Book = { title: string; author?: string; note?: string; link?: string };
 type Souvenir = { id: string; date: string; title: string; note?: string };
@@ -41,6 +45,14 @@ const focus = sprites.find((s) => s.name === focusLight)!.points!.light[0];
 const lanterns = sprites.find((s) => s.points?.lanterns)?.points!.lanterns ?? [];
 const books = bookList as Book[];
 const souvenirs = new Map((souvenirList as Souvenir[]).map((s) => [s.id, s]));
+// Only drinks that pixel/sprites/cart.py has drawn (a cup and brewing frames) go on the menu.
+const menu = drinks.filter((d) => sprites.some((s) => s.cup === d.id) && sprites.some((s) => s.brew === d.id));
+const labels: Record<string, string> = {
+    notebook: ui.notebook.label,
+    bookshelf: ui.books.label,
+    cart: ui.drinks.label,
+    window: ui.window.label(ui.weather.clear)
+};
 
 const px = (n: number) => `${n}px`;
 const box = (s: Entry, z = s.z) => `left:${px(s.x)};top:${px(s.y)};width:${px(s.width)};height:${px(s.height)};z-index:${z}`;
@@ -75,6 +87,14 @@ const config = {
     weathers: atmosphere.weathers,
     storageKey: atmosphere.storageKey,
     music,
+    drinks: Object.fromEntries(
+        menu.map((d) => {
+            const cup = sprites.find((s) => s.cup === d.id)!;
+            return [d.id, { name: d.name, hot: !!cup.hot, top: cup.points!.top[0], bottom: cup.points!.bottom[0] }];
+        })
+    ),
+    drinkKey,
+    coolMs: coolMinutes * 60_000,
     text: {
         weather: ui.weather,
         windowLabel: ui.window.label('{w}'),
@@ -82,7 +102,9 @@ const config = {
         original: ui.photo.original,
         playing: ui.turntable.playing('{t}'),
         stopped: ui.turntable.stopped,
-        rainOnly: ui.sound.rainOnly
+        rainOnly: ui.sound.rainOnly,
+        brewing: ui.drinks.brewing('{d}'),
+        ready: ui.drinks.ready('{d}')
     }
 };
 ---
@@ -103,6 +125,20 @@ const config = {
                                 />
                             </button>
                         );
+                    }
+                    if (s.brew) {
+                        // Plays once on the cart when a drink is picked (room.ts), then hides again.
+                        return (
+                            <div
+                                class="room-sprite room-brew"
+                                data-brew={s.brew}
+                                hidden
+                                style={`${box(s)};background-image:url(/room/${s.file});--sheet:${px(-s.width * (s.frames - 1))};--steps:${s.frames - 1};--duration:${(s.frames - 1) * s.frameMs}ms`}
+                            />
+                        );
+                    }
+                    if (s.cup) {
+                        return <img class="room-sprite" src={`/room/${s.file}`} alt="" draggable="false" data-cup={s.cup} hidden style={box(s)} />;
                     }
                     if (s.files) {
                         return Object.entries(s.files).map(([variant, file], i) => (
@@ -145,7 +181,7 @@ const config = {
                     }
                     if (kind) {
                         return (
-                            <button type="button" class="room-object" data-object={kind} aria-label={kind === 'notebook' ? ui.notebook.label : kind === 'bookshelf' ? ui.books.label : ui.window.label(ui.weather.clear)} style={box(s)}>
+                            <button type="button" class="room-object" data-object={kind} aria-label={labels[kind]} style={box(s)}>
                                 <img src={`/room/${s.file}`} alt="" draggable="false" width={s.width} height={s.height} />
                             </button>
                         );
@@ -159,6 +195,13 @@ const config = {
                 width={canvas.width}
                 height={canvas.height}
                 style={`left:0;top:0;width:${px(canvas.width)};height:${px(canvas.height)};z-index:${sky.z + 1}`}
+            ></canvas>
+            <canvas
+                class="room-sprite"
+                data-room-steam
+                width={canvas.width}
+                height={canvas.height}
+                style={`left:0;top:0;width:${px(canvas.width)};height:${px(canvas.height)};z-index:4990`}
             ></canvas>
             <div class="room-light" data-room-tint="time" style={`${maskStyle};mix-blend-mode:multiply;z-index:5000`}></div>
             <div class="room-light" data-room-tint="weather" style={`${maskStyle};mix-blend-mode:multiply;z-index:5001`}></div>
@@ -222,6 +265,26 @@ const config = {
                 </ul>
             )
         }
+        <form method="dialog">
+            <button type="submit">{ui.close}</button>
+        </form>
+    </dialog>
+
+    <dialog class="room-dialog room-drinks" data-room-dialog="drinks" aria-labelledby="room-drinks-title">
+        <h2 id="room-drinks-title">{ui.drinks.title}</h2>
+        <p>{ui.drinks.intro}</p>
+        <ul>
+            {
+                menu.map((d) => (
+                    <li>
+                        <button type="button" data-drink={d.id}>
+                            <strong>{d.name}</strong>
+                            <span>{d.note}</span>
+                        </button>
+                    </li>
+                ))
+            }
+        </ul>
         <form method="dialog">
             <button type="submit">{ui.close}</button>
         </form>
@@ -447,6 +510,45 @@ const config = {
         color: #6b5646;
         font: inherit;
         cursor: pointer;
+    }
+    .room-brew {
+        background-repeat: no-repeat;
+        image-rendering: pixelated;
+    }
+    /* Frames 0..n-1 once, then it stays on the last (the full cup) until room.ts hides it. */
+    .room-brew.is-brewing {
+        animation: room-brew var(--duration) steps(var(--steps)) forwards;
+    }
+    @keyframes room-brew {
+        to {
+            background-position: var(--sheet) 0;
+        }
+    }
+    .room-drinks li {
+        padding: 0;
+    }
+    .room-drinks li button {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        width: 100%;
+        padding: 0.45rem 0.25rem;
+        border: 0;
+        background: none;
+        color: #8c4a3a;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+    .room-drinks li button:hover,
+    .room-drinks li button:focus-visible {
+        background: rgb(140 74 58 / 0.08);
+    }
+    .room-drinks strong {
+        font-weight: normal;
+    }
+    .room-drinks li span {
+        color: #9a8674;
     }
     .room-books li div {
         display: flex;

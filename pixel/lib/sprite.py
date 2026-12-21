@@ -79,3 +79,32 @@ def on_left_wall(tex, x=0.0):
         return tex.get((math.floor(y), math.floor(z)))
 
     return paint(umin, vmin, umax - umin, vmax - vmin, px), (-umin, -vmin)
+
+
+def cutout(results, keep, extra=()):
+    """几次 render() 的结果里只留零件名以 keep 开头的像素，裁到共同的最小范围。
+
+    其余零件只用来挡住视线和投下阴影（比如杯子后面的咖啡机、杯子底下的桌面）。
+    extra 是另外要包进图里的屏幕点（相对世界原点），给事后画上去的热气留位置。
+    返回 (帧列表, anchor)。
+    """
+    import math
+    pts = list(extra)
+    for res in results:
+        for j, row in enumerate(res.names):
+            for i, n in enumerate(row):
+                if n and n.startswith(keep):
+                    pts.append((res.umin + i, res.vmin + j))
+    umin = math.floor(min(p[0] for p in pts))
+    vmin = math.floor(min(p[1] for p in pts))
+    w = math.floor(max(p[0] for p in pts)) - umin + 1
+    h = math.floor(max(p[1] for p in pts)) - vmin + 1
+    frames = []
+    for res in results:
+        img = Image(w, h)
+        for j, row in enumerate(res.names):
+            for i, n in enumerate(row):
+                if n and n.startswith(keep):
+                    img.px[res.vmin + j - vmin][res.umin + i - umin] = res.img.px[j][i]
+        frames.append(img)
+    return frames, (-umin, -vmin)

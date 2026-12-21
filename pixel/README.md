@@ -82,3 +82,11 @@ python3 pixel/build.py photowall       # 重新排照片墙
 `color` 是 `bookshelf.py` 里 `SPINE_RAMPS` 之一。改完跑 `python3 pixel/build.py bookshelf`。上层放不下时脚本会报错。
 
 曲目写在 `src/data/room/music.ts`，音乐文件放 `public/room/audio/`；没有曲目时唱机放浏览器合成的八音盒曲子。
+
+## 饮料推车
+
+`sprites/cart.py` 输出推车（含地面投影）和每种饮料一张冲泡动画 `brew_<id>`（8 帧：空杯、倒进去、满了）。`sprites/cups.py` 输出茶几上的那杯 `cup_<id>`，落地点和茶几相同。两种都平时隐藏，由前端按访客选的饮料显示。
+
+- 四种饮料的杯子、液体颜色、从推车上哪样东西倒出来、是不是热的，都写在 `cart.py` 的 `DRINKS` 和 `CUPS`。
+- 菜单文字写在 `src/data/room/drinks.ts`，id 和 `DRINKS` 对应；`DRINKS` 里没有的饮料不会出现在菜单里。
+- 茶几上那杯的热气和柠檬水的气泡是前端粒子，位置来自 manifest 里 `cup_<id>` 的 `points`（`top` 液面中心，`bottom` 液体底部）。

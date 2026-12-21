@@ -30,6 +30,13 @@ def capsule(p, a, b, r):
     return sqrt(dx * dx + dy * dy + dz * dz) - r
 
 
+def cylinder_z(p, cx, cy, z0, z1, r):
+    """竖直圆柱，底面 z0，顶面 z1。"""
+    radial = math.hypot(p[0] - cx, p[1] - cy) - r
+    vert = max(z0 - p[2], p[2] - z1)
+    return min(max(radial, vert), 0.0) + math.hypot(max(radial, 0.0), max(vert, 0.0))
+
+
 def lathe_z(p, cx, cy, z0, profile):
     """竖直旋转体（旋腿）。profile[i] 是高度 z0+i 处的半径。"""
     dz = p[2] - z0

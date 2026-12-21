@@ -5,6 +5,10 @@
 type Track = { title: string; src: string };
 type MusicBox = { title: string; bpm: number; melody: [number, number][]; bass: number[] };
 
+// Fire and rain sit under the music; both were halved after the first listen.
+const FIRE_LEVEL = 0.5;
+const RAIN_LEVEL = 0.11;
+
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 export class RoomSound {
@@ -17,6 +21,7 @@ export class RoomSound {
     private boxGain: GainNode | null = null;
     private fire: { stop: () => void } | null = null;
     private rain: { stop: () => void } | null = null;
+    private clicks: AudioBuffer[] = [];
 
     constructor(
         private tracks: Track[],
@@ -144,26 +149,52 @@ export class RoomSound {
 
     // ---- fire and rain ----
 
-    private noise(seconds: number, brown: boolean) {
+    private noise(seconds: number) {
         const ctx = this.ctx!;
         const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
         const data = buf.getChannelData(0);
-        let last = 0;
-        for (let i = 0; i < data.length; i++) {
-            const white = Math.random() * 2 - 1;
-            if (brown) {
-                last = (last + 0.02 * white) / 1.02;
-                data[i] = last * 3.5;
-            } else {
-                data[i] = white;
-            }
-        }
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
         const src = ctx.createBufferSource();
         src.buffer = buf;
         src.loop = true;
         return src;
     }
 
+    // Short bursts of noise that die away within a few milliseconds; each crackle picks one.
+    private clickBuffers() {
+        if (!this.clicks.length) {
+            const ctx = this.ctx!;
+            for (const ms of [2, 3, 4, 6, 9, 14]) {
+                const n = Math.floor((ctx.sampleRate * ms) / 1000);
+                const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.exp((-5 * i) / n);
+                this.clicks.push(buf);
+            }
+        }
+        return this.clicks;
+    }
+
+    private click(dest: AudioNode, t: number, level: number, freq: number, long: boolean) {
+        const ctx = this.ctx!;
+        const bufs = this.clickBuffers();
+        const src = ctx.createBufferSource();
+        src.buffer = long ? bufs[3 + Math.floor(Math.random() * 3)] : bufs[Math.floor(Math.random() * 3)];
+        const band = ctx.createBiquadFilter();
+        band.type = 'bandpass';
+        band.frequency.value = freq;
+        band.Q.value = 1.2;
+        const g = ctx.createGain();
+        g.gain.value = level;
+        src.connect(band);
+        band.connect(g);
+        g.connect(dest);
+        src.start(t);
+        src.onended = () => g.disconnect();
+    }
+
+    // Burning wood: only the crackles and pops, no roar of air underneath. Crackles come in little
+    // clusters, now and then a log pops with a lower, longer snap, and the fire has busier and calmer spells.
     setFire(on: boolean) {
         if (!on) {
             this.fire?.stop();
@@ -174,53 +205,40 @@ export class RoomSound {
         const { ctx, out } = this.context();
         const bus = ctx.createGain();
         bus.gain.value = 0;
-        bus.gain.setTargetAtTime(1, ctx.currentTime, 0.3);
+        bus.gain.setTargetAtTime(FIRE_LEVEL, ctx.currentTime, 0.3);
         bus.connect(out);
 
-        // Low roar of the flames.
-        const roar = this.noise(4, true);
-        const low = ctx.createBiquadFilter();
-        low.type = 'lowpass';
-        low.frequency.value = 500;
-        const roarGain = ctx.createGain();
-        roarGain.gain.value = 0.5;
-        roar.connect(low);
-        low.connect(roarGain);
-        roarGain.connect(bus);
-        roar.start();
-
-        // Crackles: tiny bursts of filtered noise at random moments.
-        const crackSrc = this.noise(1, false);
-        const band = ctx.createBiquadFilter();
-        band.type = 'bandpass';
-        band.frequency.value = 2600;
-        band.Q.value = 0.8;
-        const crackGain = ctx.createGain();
-        crackGain.gain.value = 0;
-        crackSrc.connect(band);
-        band.connect(crackGain);
-        crackGain.connect(bus);
-        crackSrc.start();
-        let timer = 0;
-        const crackle = () => {
-            const t = ctx.currentTime;
-            const peak = 0.15 + Math.random() * 0.5;
-            crackGain.gain.setValueAtTime(peak, t);
-            crackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.01 + Math.random() * 0.04);
-            band.frequency.setValueAtTime(1500 + Math.random() * 3000, t);
-            timer = window.setTimeout(crackle, 40 + Math.random() * (Math.random() < 0.2 ? 900 : 260));
+        let next = ctx.currentTime + 0.1;
+        let busy = 0.5; // 0 calm .. 1 busy, drifts slowly
+        const schedule = () => {
+            const until = ctx.currentTime + 0.4;
+            while (next < until) {
+                busy = Math.min(1, Math.max(0, busy + (Math.random() - 0.5) * 0.25));
+                if (Math.random() < 0.06) {
+                    // A pop: a low snap, then a few sparks after it.
+                    this.click(bus, next, 0.9, 500 + Math.random() * 500, true);
+                    for (let i = 1; i <= 3; i++) {
+                        this.click(bus, next + i * (0.015 + Math.random() * 0.03), 0.25, 2500 + Math.random() * 2500, false);
+                    }
+                } else {
+                    const n = 1 + Math.floor(Math.random() * (2 + busy * 4));
+                    let t = next;
+                    for (let i = 0; i < n; i++) {
+                        this.click(bus, t, 0.15 + Math.random() * 0.4, 1200 + Math.random() * 3800, Math.random() < 0.2);
+                        t += 0.006 + Math.random() * 0.03;
+                    }
+                }
+                next += 0.05 + Math.random() * (0.6 - busy * 0.45) + (Math.random() < 0.1 ? 0.6 : 0);
+            }
         };
-        crackle();
+        schedule();
+        const timer = window.setInterval(schedule, 150);
 
         this.fire = {
             stop: () => {
-                clearTimeout(timer);
+                clearInterval(timer);
                 bus.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
-                setTimeout(() => {
-                    roar.stop();
-                    crackSrc.stop();
-                    bus.disconnect();
-                }, 1200);
+                setTimeout(() => bus.disconnect(), 1200);
             }
         };
     }
@@ -233,7 +251,7 @@ export class RoomSound {
         }
         if (this.rain) return;
         const { ctx, out } = this.context();
-        const src = this.noise(3, false);
+        const src = this.noise(3);
         const high = ctx.createBiquadFilter();
         high.type = 'highpass';
         high.frequency.value = 500;
@@ -242,12 +260,12 @@ export class RoomSound {
         low.frequency.value = 5000;
         const gain = ctx.createGain();
         gain.gain.value = 0;
-        gain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.5);
+        gain.gain.setTargetAtTime(RAIN_LEVEL, ctx.currentTime, 0.5);
         // The rain comes and goes a little.
         const lfo = ctx.createOscillator();
         lfo.frequency.value = 0.08;
         const depth = ctx.createGain();
-        depth.gain.value = 0.05;
+        depth.gain.value = RAIN_LEVEL * 0.22;
         lfo.connect(depth);
         depth.connect(gain.gain);
         src.connect(high);

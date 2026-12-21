@@ -1,5 +1,6 @@
 // Client side of the living room: integer scaling, time of day, weather, fire flicker,
-// rain/snow particles in the window, the string lights, the clickable objects, and the room sounds.
+// rain/snow particles in the window, the string lights, the clickable objects, the room sounds,
+// and the drinks cart (brewing, the cup on the side table, its steam or bubbles).
 import type { TimeOfDay, Weather } from '../../data/room/atmosphere';
 import type { music } from '../../data/room/music';
 import { RoomSound } from './sound';
@@ -24,6 +25,9 @@ type Config = {
     weathers: Weather[];
     storageKey: string;
     music: typeof music;
+    drinks: Record<string, { name: string; hot: boolean; top: Point; bottom: Point }>;
+    drinkKey: string;
+    coolMs: number;
     text: {
         weather: Record<Weather, string>;
         windowLabel: string;
@@ -32,6 +36,8 @@ type Config = {
         playing: string;
         stopped: string;
         rainOnly: string;
+        brewing: string;
+        ready: string;
     };
 };
 type Picture = { src: string; caption?: string; note?: string; date?: string; original?: string };
@@ -309,12 +315,144 @@ export function startRoom(root: HTMLElement) {
         if (e.target === photoDialog) photoDialog.close();
     });
 
-    // ---- notebook -> old blog, bookshelf -> book list ----
-    for (const name of ['notebook', 'bookshelf']) {
-        const dialog = root.querySelector<HTMLDialogElement>(`[data-room-dialog="${name === 'bookshelf' ? 'books' : name}"]`)!;
+    // ---- notebook -> old blog, bookshelf -> book list, cart -> drinks menu ----
+    const dialogs: Record<string, string> = { notebook: 'notebook', bookshelf: 'books', cart: 'drinks' };
+    for (const [name, id] of Object.entries(dialogs)) {
+        const dialog = root.querySelector<HTMLDialogElement>(`[data-room-dialog="${id}"]`)!;
         root.querySelector(`[data-object="${name}"]`)?.addEventListener('click', () => dialog.showModal());
         dialog.addEventListener('click', (e) => {
             if (e.target === dialog) dialog.close(); // click on the backdrop
+        });
+    }
+
+    startDrinks(root, cfg, say);
+}
+
+// ---- drinks cart ----
+// Pick a drink, it brews on the cart, then the cup waits on the side table for the rest of the visit
+// (sessionStorage). Hot drinks steam for cfg.coolMs, lemonade fizzes.
+type Poured = { id: string; at: number };
+
+function startDrinks(root: HTMLElement, cfg: Config, say: (text: string) => void) {
+    const dialog = root.querySelector<HTMLDialogElement>('[data-room-dialog="drinks"]')!;
+    const cart = root.querySelector<HTMLButtonElement>('[data-object="cart"]');
+    const brews = new Map([...root.querySelectorAll<HTMLElement>('[data-brew]')].map((el) => [el.dataset.brew!, el]));
+    const cups = new Map([...root.querySelectorAll<HTMLElement>('[data-cup]')].map((el) => [el.dataset.cup!, el]));
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-room-steam]')!;
+    const ctx = canvas.getContext('2d')!;
+    let poured: Poured | null = null;
+    let busy = false;
+
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(cfg.drinkKey) ?? 'null');
+        if (saved && saved.id in cfg.drinks && typeof saved.at === 'number') poured = saved;
+    } catch {
+        // Nothing saved, or storage blocked.
+    }
+
+    // Steam: single pixels that rise from the cup, sway and fade. Bubbles: pixels that rise inside the glass.
+    type Bit = { x: number; y: number; age: number; life: number; phase: number };
+    let bits: Bit[] = [];
+    let raf = 0;
+    let last = 0;
+    const steaming = () => !!poured && cfg.drinks[poured.id].hot && Date.now() - poured.at < cfg.coolMs;
+    const fizzing = () => !!poured && !cfg.drinks[poured.id].hot;
+    const tick = (t: number) => {
+        raf = requestAnimationFrame(tick);
+        if (t - last < 33) return;
+        last = t;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!poured || !(steaming() || fizzing())) {
+            cancelAnimationFrame(raf); // gone cold
+            return;
+        }
+        const drink = cfg.drinks[poured.id];
+        const [tx, ty] = drink.top;
+        const [bx, by] = drink.bottom;
+        if (drink.hot) {
+            if (bits.length < 7 && Math.random() < 0.25) {
+                bits.push({ x: tx + (Math.random() - 0.5) * 2, y: ty - 1, age: 0, life: 40 + Math.random() * 25, phase: Math.random() * 6 });
+            }
+            ctx.fillStyle = cfg.colors.steam;
+            for (const b of bits) {
+                b.age++;
+                ctx.globalAlpha = 0.6 * (1 - b.age / b.life);
+                ctx.fillRect(Math.floor(b.x + Math.sin(b.age / 9 + b.phase) * 1.3), Math.floor(b.y - b.age * 0.3), 1, 1);
+            }
+        } else {
+            if (bits.length < 3 && Math.random() < 0.08) {
+                bits.push({ x: bx + Math.round((Math.random() - 0.5) * 2), y: by - 1, age: 0, life: (by - ty) / 0.15, phase: 0 });
+            }
+            ctx.fillStyle = cfg.colors.fizz;
+            ctx.globalAlpha = 0.85;
+            for (const b of bits) {
+                b.age++;
+                ctx.fillRect(Math.floor(b.x), Math.floor(b.y - b.age * 0.15), 1, 1);
+            }
+        }
+        ctx.globalAlpha = 1;
+        bits = bits.filter((b) => b.age < b.life);
+    };
+    const startBits = () => {
+        cancelAnimationFrame(raf);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        bits = [];
+        if (reducedMotion.matches || !(steaming() || fizzing())) return;
+        raf = requestAnimationFrame(tick);
+    };
+    reducedMotion.addEventListener('change', startBits);
+
+    const showCup = () => {
+        for (const [id, el] of cups) el.hidden = id !== poured?.id;
+        startBits();
+    };
+    showCup();
+
+    const finish = (id: string) => {
+        const el = brews.get(id)!;
+        el.hidden = true;
+        el.classList.remove('is-brewing');
+        el.style.backgroundPosition = '';
+        poured = { id, at: Date.now() };
+        try {
+            sessionStorage.setItem(cfg.drinkKey, JSON.stringify(poured));
+        } catch {
+            // Not kept after a reload.
+        }
+        busy = false;
+        cart?.removeAttribute('aria-busy');
+        showCup();
+        say(cfg.text.ready.replace('{d}', cfg.drinks[id].name.toLowerCase()));
+    };
+
+    const brew = (id: string) => {
+        if (busy) return;
+        busy = true;
+        cart?.setAttribute('aria-busy', 'true');
+        poured = null; // the old cup is cleared away
+        showCup();
+        const el = brews.get(id)!;
+        say(cfg.text.brewing.replace('{d}', cfg.drinks[id].name.toLowerCase()));
+        el.hidden = false;
+        if (reducedMotion.matches) {
+            el.style.backgroundPosition = 'var(--sheet) 0'; // the full cup for a moment, no animation
+            setTimeout(() => finish(id), 800);
+            return;
+        }
+        el.classList.remove('is-brewing');
+        void el.offsetWidth; // restart the animation
+        el.classList.add('is-brewing');
+        el.addEventListener(
+            'animationend',
+            () => setTimeout(() => finish(id), 700), // it holds the full cup for a moment first
+            { once: true }
+        );
+    };
+
+    for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-drink]')) {
+        button.addEventListener('click', () => {
+            dialog.close();
+            brew(button.dataset.drink!);
         });
     }
 }

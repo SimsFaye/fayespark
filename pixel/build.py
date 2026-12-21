@@ -38,6 +38,8 @@ LAYOUT = {
     'fireplace': (110, 0),
     'photowall': (0, 0),
     'bookshelf': (8, 104),
+    'cart': (152, 92),
+    'cups': (74, 98),   # 和茶几同一个落地点
 }
 
 # 样板图里用哪个变体
@@ -137,7 +139,9 @@ def main():
             'background': palette.css(palette.BG),
             'rain': palette.css(palette.RAIN),
             'snow': palette.css(palette.SNOW),
-            'highlight': palette.css(palette.pick('FIRE', 3)),  # 悬停描边：要在白相纸和奶油墙上也看得见
+            'highlight': palette.css(palette.pick('FIRE', 3)),
+            'steam': palette.css(palette.pick('LINEN', 6)),     # 茶几上那杯的热气
+            'fizz': palette.css(palette.pick('LANTERN', 6)),    # 柠檬水的气泡  # 悬停描边：要在白相纸和奶油墙上也看得见
         },
         'sprites': sprites,
     }
@@ -152,6 +156,8 @@ def main():
     if len(names) == len(LAYOUT):
         sample = Image(*CANVAS)
         for name in sorted(built, key=lambda k: sprites[k]['z']):
+            if 'brew' in sprites[name] or 'cup' in sprites[name]:
+                continue  # 平时隐藏，泡了饮料才出现
             sample.blit(first_frame(built[name]), sprites[name]['x'], sprites[name]['y'])
         for s in SAMPLE_SCALES:
             sample.save(OUT / f'sample_{s}x.png', scale=s, bg=palette.BG)

@@ -16,11 +16,10 @@ import json
 import math
 from pathlib import Path
 
-from lib.png import Image
 from lib.render import Part, render
 from lib.shade import intensity
 from lib.shape import box, capsule, hash01, round_box
-from lib.sprite import Sprite
+from lib.sprite import Sprite, cutout, sheet
 
 HERE = Path(__file__).resolve().parent.parent
 BOOKS = HERE.parent / 'src' / 'data' / 'room' / 'books.json'
@@ -271,32 +270,7 @@ def _turntable(phase, playing):
     return parts + [_board('top', (0, y0, H - T), (D, y1, H))]
 
 
-def _cutout(results, keep):
-    """几次渲染结果里只留名字以 keep 开头的像素，裁到共同的最小范围，返回 (帧列表, anchor)。"""
-    boxes = []
-    for res in results:
-        for j, row in enumerate(res.names):
-            for i, n in enumerate(row):
-                if n and n.startswith(keep):
-                    boxes.append((res.umin + i, res.vmin + j))
-    umin = min(b[0] for b in boxes)
-    vmin = min(b[1] for b in boxes)
-    w = max(b[0] for b in boxes) - umin + 1
-    h = max(b[1] for b in boxes) - vmin + 1
-    frames = []
-    for res in results:
-        img = Image(w, h)
-        for j, row in enumerate(res.names):
-            for i, n in enumerate(row):
-                if n and n.startswith(keep):
-                    img.px[res.vmin + j - vmin][res.umin + i - umin] = res.img.px[j][i]
-        frames.append(img)
-    return frames, (-umin, -vmin)
-
-
 def build():
-    from lib.sprite import sheet
-
     res = render(_shelf() + _books(), margin=2, seed=SEED,
                  floor_shadow=dict(alpha=110, ao=6.0, ao_strength=0.85, cast=0.4, pad=5))
     out = [Sprite('bookshelf', res.img, res.anchor), Sprite('bookshelf_shadow', res.shadow, res.anchor, layer='shadow')]
@@ -304,7 +278,7 @@ def build():
     renders = [render(_turntable(0.0, False), margin=1, seed=SEED)]
     for k in range(SPIN_FRAMES):
         renders.append(render(_turntable(-k * 2 * math.pi / SPIN_FRAMES, True), margin=1, seed=SEED))
-    frames, anchor = _cutout(renders, 'tt_')
+    frames, anchor = cutout(renders, 'tt_')
     out.append(Sprite('turntable', sheet(frames), anchor, frames=len(frames), frame_ms=SPIN_MS, z_bias=1,
                       meta={'player': True}))
     return out
