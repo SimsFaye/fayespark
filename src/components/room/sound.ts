@@ -7,7 +7,7 @@ type MusicBox = { title: string; bpm: number; melody: [number, number][]; bass: 
 
 // Fire and rain sit under the music; both were halved after the first listen.
 const FIRE_LEVEL = 0.5;
-const RAIN_LEVEL = 0.11;
+const RAIN_LEVEL = 0.055;
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 

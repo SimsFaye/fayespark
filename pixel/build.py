@@ -31,15 +31,15 @@ ORIGIN = (320, 180)
 LAYOUT = {
     'room': (0, 0),
     'window': (0, 48),
-    'rug': (88, 84),
+    'rug': (88, 86),
     'plant': (60, 12),
-    'armchair': (32, 46),
-    'table': (74, 98),
+    'armchair': (32, 90),
+    'table': (82, 100),
     'fireplace': (110, 0),
     'photowall': (0, 0),
-    'bookshelf': (8, 104),
+    'bookshelf': (8, 144),
     'cart': (152, 92),
-    'cups': (74, 98),   # 和茶几同一个落地点
+    'cups': (82, 100),   # 和茶几同一个落地点
 }
 
 # 样板图里用哪个变体

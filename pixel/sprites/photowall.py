@@ -34,24 +34,25 @@ SOUVENIRS = HERE.parent / 'src' / 'data' / 'room' / 'souvenirs.json'
 PUBLIC_PHOTOS = HERE.parent / 'public' / 'room' / 'photos'
 
 # ---- 可调参数 ----
-Y_NEAR, Y_FAR = 80, 130     # 照片墙沿 y 的范围（窗户在 y 77 以内，门留给 y 130 以后）
+Y_NEAR, Y_FAR = 80, 166     # 照片墙沿 y 的范围（窗户在 y 77 以内，左墙到 y 170 为止）
 Z_TOP, Z_BOTTOM = 157, 57   # 下面留给第 4 阶段的矮书架
 SMALL = 7                   # 填充照片画面边长
 BIG = 10                    # 能点开的照片画面边长
 CHIN_SMALL, CHIN_BIG = 3, 4  # 拍立得下边的白边
-GAP = 1                     # 照片之间的空隙
+GAP = 2                     # 照片之间的空隙
+HOLES = 0.14                # 中间随机空出来的比例，墙变宽了，照片数量别涨太多
 TILT = 8                    # 最大歪斜角度（度）
 LARGE = 96                  # 弹窗里的像素版边长
 SEED = 31
 
 # 串灯：挂钉的位置 (y, z) 和每一段下垂多少
-NAILS = [(3, 165), (44, 163), (84, 165), (131, 161)]
-SAGS = [7, 8, 24]
+NAILS = [(3, 165), (44, 163), (84, 165), (126, 162), (167, 161)]
+SAGS = [7, 8, 18, 20]
 LANTERN_STEP = 12           # 灯笼间距（沿 y）
 LANTERN_R = (3.6, 4.3)      # 灯笼半径，大小交替
-PLUG_Z = 4                  # 电线垂到地上，插在踢脚线上方的插座里
+PLUG_Z = 4                  # 电线在最后一颗钉子（左墙尽头）垂到地上，插在踢脚线上方的插座里
 
-ALBUM = (125, 64)           # 上锁相册的中心 (y, z)
+ALBUM = (159, 64)           # 上锁相册的中心 (y, z)
 
 # 第一批真照片放进来之前的样例：(id, 场景, 种子)
 SAMPLES = [
@@ -218,6 +219,8 @@ def _slots():
             h = hash01(c, r, 0, SEED)
             edge = c in (0, cols - 1) or r in (0, rows - 1)
             if edge and h < 0.22:  # 边缘参差一点
+                continue
+            if not edge and hash01(c, r, 3, SEED) < HOLES:  # 中间偶尔空一格
                 continue
             s = pad + c * pitch_s + fw / 2 + round((hash01(c, r, 1, SEED) - 0.5) * 2)
             z = Z_TOP - r * pitch_z - fh / 2 + round((hash01(c, r, 2, SEED) - 0.5) * 2)

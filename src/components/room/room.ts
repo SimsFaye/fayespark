@@ -73,17 +73,31 @@ export function startRoom(root: HTMLElement) {
     const status = root.querySelector<HTMLElement>('[data-room-status]')!;
     const { width: W, height: H } = cfg.canvas;
 
-    // ---- integer scale ----
+    // ---- integer scale, mouse-wheel zoom in whole steps ----
+    let base = 1;
+    let zoom = 0; // steps above the fitted scale
     let scale = 1;
     let scrolled = false;
+    const apply = (next: number, cx = innerWidth / 2, cy = innerHeight / 2) => {
+        // Keep the room pixel under (cx, cy) where it is.
+        const before = frame.getBoundingClientRect();
+        const px = (cx - before.left) / scale;
+        const py = (cy - before.top) / scale;
+        scale = next;
+        frame.style.width = `${W * scale}px`;
+        frame.style.height = `${H * scale}px`;
+        stage.style.transform = `scale(${scale})`;
+        root.dataset.zoomed = String(zoom > 0);
+        const after = frame.getBoundingClientRect();
+        root.scrollLeft += after.left + px * scale - cx;
+        root.scrollTop += after.top + py * scale - cy;
+    };
     const fit = () => {
         const forced = Number(params.get('scale'));
         // Fit the height first: on a narrow phone the room may scroll sideways, but never vertically.
         const auto = Math.max(1, Math.floor(Math.min(innerHeight / H, Math.max(innerWidth / W, 1))));
-        scale = Number.isInteger(forced) && forced > 0 ? forced : auto;
-        frame.style.width = `${W * scale}px`;
-        frame.style.height = `${H * scale}px`;
-        stage.style.transform = `scale(${scale})`;
+        base = Number.isInteger(forced) && forced > 0 ? forced : auto;
+        apply(base + zoom);
         if (!scrolled && W * scale > innerWidth) {
             root.scrollLeft = cfg.focus[0] * scale - innerWidth / 2;
             scrolled = true;
@@ -91,6 +105,59 @@ export function startRoom(root: HTMLElement) {
     };
     fit();
     addEventListener('resize', fit);
+
+    // A trackpad sends many small wheel events; add them up so one swipe is about one step.
+    const ZOOM_STEPS = 3;
+    const WHEEL_STEP = 100;
+    let wheel = 0;
+    let wheelTimer = 0;
+    root.addEventListener(
+        'wheel',
+        (e) => {
+            if ((e.target as Element).closest('dialog, .room-sound')) return;
+            e.preventDefault(); // also stops the browser's own pinch zoom (ctrl + wheel)
+            wheel += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+            clearTimeout(wheelTimer);
+            wheelTimer = window.setTimeout(() => (wheel = 0), 200);
+            if (Math.abs(wheel) < WHEEL_STEP) return;
+            const next = Math.min(ZOOM_STEPS, Math.max(0, zoom + (wheel < 0 ? 1 : -1)));
+            wheel = 0;
+            if (next === zoom) return;
+            zoom = next;
+            apply(base + zoom, e.clientX, e.clientY);
+        },
+        { passive: false },
+    );
+
+    // Zoomed in, drag with the mouse to look around. Touch keeps its native scrolling.
+    let drag: { x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    root.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as Element).closest('dialog, .room-sound')) return;
+        drag = { x: e.clientX, y: e.clientY, left: root.scrollLeft, top: root.scrollTop, moved: false };
+    });
+    addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) root.dataset.dragging = 'true';
+        drag.moved = true;
+        root.scrollLeft = drag.left - dx;
+        root.scrollTop = drag.top - dy;
+    });
+    addEventListener('pointerup', () => {
+        if (drag?.moved) setTimeout(() => delete root.dataset.dragging);
+        drag = null;
+    });
+    // The click that ends a drag shouldn't open whatever is under the mouse.
+    root.addEventListener(
+        'click',
+        (e) => {
+            if (root.dataset.dragging) e.stopPropagation();
+        },
+        { capture: true },
+    );
+    root.addEventListener('dragstart', (e) => e.preventDefault());
 
     // ---- time of day + weather ----
     const time = timeOfDay(cfg, params.get('time'));

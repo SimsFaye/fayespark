@@ -317,6 +317,16 @@ const config = {
         background: var(--room-bg);
         font-family: 'LXGW WenKai', serif;
     }
+    .room-viewport[data-zoomed='true'] {
+        cursor: grab;
+    }
+    .room-viewport[data-dragging] {
+        cursor: grabbing;
+        user-select: none;
+    }
+    .room-viewport[data-dragging] * {
+        cursor: grabbing;
+    }
     .room-frame {
         position: relative;
         flex: none;
