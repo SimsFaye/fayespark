@@ -5,9 +5,10 @@
 type Track = { title: string; src: string };
 type MusicBox = { title: string; bpm: number; melody: [number, number][]; bass: number[] };
 
-// Fire and rain sit under the music; both were halved after the first listen.
+// Fire and rain sit under the music. The rain is a dull wash plus taps on the glass, about 4 dB
+// under the fire on average and 10 dB under its louder crackles, so the fire stays in front.
 const FIRE_LEVEL = 0.5;
-const RAIN_LEVEL = 0.055;
+const RAIN_LEVEL = 0.025;
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -251,31 +252,51 @@ export class RoomSound {
         }
         if (this.rain) return;
         const { ctx, out } = this.context();
-        const src = this.noise(3);
-        const high = ctx.createBiquadFilter();
-        high.type = 'highpass';
-        high.frequency.value = 500;
-        const low = ctx.createBiquadFilter();
-        low.type = 'lowpass';
-        low.frequency.value = 5000;
         const gain = ctx.createGain();
         gain.gain.value = 0;
         gain.gain.setTargetAtTime(RAIN_LEVEL, ctx.currentTime, 0.5);
-        // The rain comes and goes a little.
+        gain.connect(out);
+
+        // Rain heard from inside, through the glass: a soft, dull wash below 600 Hz, so it stays
+        // out of the range of the crackles, and the rain comes and goes a little.
+        const src = this.noise(3);
+        const high = ctx.createBiquadFilter();
+        high.type = 'highpass';
+        high.frequency.value = 120;
+        const low = ctx.createBiquadFilter();
+        low.type = 'lowpass';
+        low.frequency.value = 600;
+        low.Q.value = 0.5;
+        const wash = ctx.createGain();
+        wash.gain.value = 0.5;
         const lfo = ctx.createOscillator();
-        lfo.frequency.value = 0.08;
+        lfo.frequency.value = 0.07;
         const depth = ctx.createGain();
-        depth.gain.value = RAIN_LEVEL * 0.22;
+        depth.gain.value = 0.12;
         lfo.connect(depth);
-        depth.connect(gain.gain);
+        depth.connect(wash.gain);
         src.connect(high);
         high.connect(low);
-        low.connect(gain);
-        gain.connect(out);
+        low.connect(wash);
+        wash.connect(gain);
         src.start();
         lfo.start();
+
+        // Now and then a drop taps on the window: short, quiet, a little tonal.
+        let next = ctx.currentTime + 0.2;
+        const schedule = () => {
+            const until = ctx.currentTime + 0.4;
+            while (next < until) {
+                this.drop(gain, next, 0.04 + Math.random() * 0.1, 1400 + Math.random() * 1800);
+                next += 0.06 + Math.random() * 0.3;
+            }
+        };
+        schedule();
+        const timer = window.setInterval(schedule, 150);
+
         this.rain = {
             stop: () => {
+                clearInterval(timer);
                 gain.gain.cancelScheduledValues(ctx.currentTime);
                 gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
                 setTimeout(() => {
@@ -285,5 +306,22 @@ export class RoomSound {
                 }, 1500);
             }
         };
+    }
+
+    private drop(dest: AudioNode, t: number, level: number, freq: number) {
+        const ctx = this.ctx!;
+        const src = ctx.createBufferSource();
+        src.buffer = this.clickBuffers()[1 + Math.floor(Math.random() * 2)];
+        const band = ctx.createBiquadFilter();
+        band.type = 'bandpass';
+        band.frequency.value = freq;
+        band.Q.value = 6;
+        const g = ctx.createGain();
+        g.gain.value = level;
+        src.connect(band);
+        band.connect(g);
+        g.connect(dest);
+        src.start(t);
+        src.onended = () => g.disconnect();
     }
 }
