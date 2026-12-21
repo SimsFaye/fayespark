@@ -36,6 +36,7 @@ LAYOUT = {
     'armchair': (32, 46),
     'table': (74, 98),
     'fireplace': (110, 0),
+    'photowall': (0, 0),
 }
 
 # 样板图里用哪个变体
@@ -135,11 +136,17 @@ def main():
             'background': palette.css(palette.BG),
             'rain': palette.css(palette.RAIN),
             'snow': palette.css(palette.SNOW),
-            'highlight': palette.css(palette.pick('FIRE', 6)),
+            'highlight': palette.css(palette.pick('FIRE', 3)),  # 悬停描边：要在白相纸和奶油墙上也看得见
         },
         'sprites': sprites,
     }
     path.write_text(json.dumps(manifest, indent=2) + '\n')
+
+    # 删掉不再用到的旧图（比如从 souvenirs.json 里去掉的明信片）
+    used = {f for s in sprites.values() for f in ([s['file']] if 'file' in s else s['files'].values())}
+    for png in (PUBLIC / 'sprites').glob('*.png'):
+        if f'sprites/{png.name}' not in used:
+            png.unlink()
 
     if len(names) == len(LAYOUT):
         sample = Image(*CANVAS)

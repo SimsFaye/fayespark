@@ -1,5 +1,5 @@
 // Client side of the living room: integer scaling, time of day, weather, fire flicker,
-// rain/snow particles in the window, and the clickable objects.
+// rain/snow particles in the window, the string lights, and the clickable objects.
 import type { TimeOfDay, Weather } from '../../data/room/atmosphere';
 
 type Point = number[];
@@ -15,10 +15,15 @@ type Config = {
     overcast: { tint: string; opacity: Record<TimeOfDay, number> };
     fireGlow: { color: string; inner: number; outer: number };
     windowGlow: { color: string; outer: number };
+    lanterns: Point[];
+    lanternGlow: { color: string; radius: number; opacity: Record<TimeOfDay, number> };
+    photos: Record<string, Picture>;
+    souvenirs: Record<string, Picture>;
     weathers: Weather[];
     storageKey: string;
-    text: { weather: Record<Weather, string>; windowLabel: string; changed: string };
+    text: { weather: Record<Weather, string>; windowLabel: string; changed: string; original: string };
 };
+type Picture = { src: string; caption?: string; note?: string; date?: string; original?: string };
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -90,6 +95,14 @@ export function startRoom(root: HTMLElement) {
     const [wx, wy] = cfg.windowLight;
     const wg = cfg.windowGlow;
     glowWindow.style.background = `radial-gradient(ellipse at ${wx}px ${wy + 40}px, rgba(${wg.color}, 0.8) 0, rgba(${wg.color}, 0.2) ${wg.outer * 0.6}px, transparent ${wg.outer}px)`;
+
+    // ---- string lights: a warm pool on the wall around each lantern ----
+    const glowLanterns = root.querySelector<HTMLElement>('[data-room-glow="lanterns"]')!;
+    const lg = cfg.lanternGlow;
+    glowLanterns.style.background = cfg.lanterns
+        .map(([x, y]) => `radial-gradient(circle at ${x}px ${y}px, rgba(${lg.color}, 0.5) 0, rgba(${lg.color}, 0.16) ${lg.radius * 0.45}px, transparent ${lg.radius}px)`)
+        .join(',');
+    glowLanterns.style.opacity = String(lg.opacity[time]);
 
     const applyWeather = () => {
         const sky = `${time}-${weather === 'clear' ? 'clear' : 'overcast'}`;
@@ -199,6 +212,35 @@ export function startRoom(root: HTMLElement) {
         raf = requestAnimationFrame(tick);
     }
     startParticles();
+
+    // ---- photo wall ----
+    // Postcards from trips go up on the wall once their date has come.
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    for (const card of root.querySelectorAll<HTMLElement>('[data-souvenir]')) card.hidden = card.dataset.date! > today;
+
+    const photoDialog = root.querySelector<HTMLDialogElement>('[data-room-dialog="photo"]')!;
+    const photoImg = photoDialog.querySelector<HTMLImageElement>('[data-photo-img]')!;
+    const original = photoDialog.querySelector<HTMLAnchorElement>('[data-photo-original]')!;
+    const showPicture = (p: Picture | undefined) => {
+        if (!p) return;
+        photoImg.src = p.src;
+        photoImg.alt = p.caption ?? '';
+        photoDialog.querySelector('[data-photo-caption]')!.textContent = p.caption ?? '';
+        photoDialog.querySelector('[data-photo-note]')!.textContent = p.note ?? '';
+        photoDialog.querySelector('[data-photo-date]')!.textContent = p.date ?? '';
+        original.hidden = !p.original;
+        if (p.original) original.href = p.original;
+        photoDialog.showModal();
+    };
+    root.addEventListener('click', (e) => {
+        const el = (e.target as Element).closest<HTMLElement>('[data-photo], [data-souvenir]');
+        if (!el) return;
+        showPicture(el.dataset.photo ? cfg.photos[el.dataset.photo] : cfg.souvenirs[el.dataset.souvenir!]);
+    });
+    photoDialog.addEventListener('click', (e) => {
+        if (e.target === photoDialog) photoDialog.close();
+    });
 
     // ---- notebook -> old blog ----
     const dialog = root.querySelector<HTMLDialogElement>('[data-room-dialog="notebook"]')!;

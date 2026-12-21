@@ -11,7 +11,7 @@
     "background": "#2b211c",
     "rain": "#9fb6c8",
     "snow": "#f3f1ea",
-    "highlight": "#fff3c4"
+    "highlight": "#f07f24"
   },
   "sprites": {
     "room": {
@@ -262,6 +262,242 @@
       "frames": 8,
       "frameMs": 110,
       "file": "sprites/fire.png"
+    },
+    "photowall": {
+      "module": "photowall",
+      "width": 52,
+      "height": 124,
+      "x": 189,
+      "y": 61,
+      "z": 11,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photowall.png"
+    },
+    "photo_sample-beach": {
+      "module": "photowall",
+      "width": 13,
+      "height": 24,
+      "x": 218,
+      "y": 147,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-beach.png",
+      "photo": "sample-beach"
+    },
+    "photo_sample-field": {
+      "module": "photowall",
+      "width": 15,
+      "height": 25,
+      "x": 197,
+      "y": 85,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-field.png",
+      "photo": "sample-field"
+    },
+    "photo_sample-flowers": {
+      "module": "photowall",
+      "width": 14,
+      "height": 24,
+      "x": 228,
+      "y": 96,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-flowers.png",
+      "photo": "sample-flowers"
+    },
+    "photo_sample-forest": {
+      "module": "photowall",
+      "width": 13,
+      "height": 24,
+      "x": 208,
+      "y": 93,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-forest.png",
+      "photo": "sample-forest"
+    },
+    "photo_sample-mountains": {
+      "module": "photowall",
+      "width": 14,
+      "height": 25,
+      "x": 217,
+      "y": 123,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-mountains.png",
+      "photo": "sample-mountains"
+    },
+    "photo_sample-sea": {
+      "module": "photowall",
+      "width": 13,
+      "height": 24,
+      "x": 197,
+      "y": 147,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-sea.png",
+      "photo": "sample-sea"
+    },
+    "photo_sample-snow": {
+      "module": "photowall",
+      "width": 15,
+      "height": 25,
+      "x": 187,
+      "y": 126,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-snow.png",
+      "photo": "sample-snow"
+    },
+    "photo_sample-town": {
+      "module": "photowall",
+      "width": 14,
+      "height": 25,
+      "x": 217,
+      "y": 75,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sample-town.png",
+      "photo": "sample-town"
+    },
+    "album": {
+      "module": "photowall",
+      "width": 10,
+      "height": 18,
+      "x": 189,
+      "y": 170,
+      "z": 14,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/album.png"
+    },
+    "photowall_string": {
+      "module": "photowall",
+      "width": 131,
+      "height": 228,
+      "x": 186,
+      "y": 15,
+      "z": 15,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photowall_string.png"
+    },
+    "lights": {
+      "module": "photowall",
+      "width": 121,
+      "height": 86,
+      "x": 196,
+      "y": 23,
+      "z": 5010,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "emissive",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/lights.png",
+      "points": {
+        "lanterns": [
+          [
+            310.5,
+            29.402349791790584
+          ],
+          [
+            298.5,
+            39.88581201665676
+          ],
+          [
+            286.5,
+            44.17212968471148
+          ],
+          [
+            262.5,
+            58.53
+          ],
+          [
+            250.5,
+            63.47
+          ],
+          [
+            226.5,
+            84.3406292440018
+          ],
+          [
+            214.5,
+            99.00595291987324
+          ],
+          [
+            202.5,
+            102.55520597555454
+          ]
+        ]
+      }
     }
   }
 }

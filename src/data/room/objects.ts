@@ -9,10 +9,15 @@ export const notebookLinks = [
     { href: '/contact', text: 'Contact', note: 'Say hello' }
 ];
 
-export const interactive: Record<string, 'notebook' | 'window'> = {
+export const interactive: Record<string, 'notebook' | 'window' | 'album'> = {
     notebook: 'notebook',
-    window: 'window'
+    window: 'window',
+    album: 'album'
 };
+
+// The locked album on the photo wall. photo_album stays private (Cloudflare Access asks friends to sign in);
+// the homepage never calls its API.
+export const albumHref = 'https://photos.fayespark.com/';
 
 // Mobile: when the room is wider than the screen, start scrolled to this light.
 export const focusLight = 'fireplace';

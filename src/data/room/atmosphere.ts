@@ -23,6 +23,12 @@ export const times: Record<TimeOfDay, { tint: string; tintOpacity: number; fire:
 export const overcast = { tint: '#9aa3b4', opacity: { day: 0.45, dusk: 0.35, night: 0.25 } };
 
 export const fireGlow = { color: '255, 158, 72', inner: 22, outer: 210 };
+// Warm light around each paper lantern of the string lights over the photo wall.
+export const lanternGlow = {
+    color: '255, 186, 104',
+    radius: 36,
+    opacity: { day: 0.3, dusk: 0.7, night: 1 } as Record<TimeOfDay, number>
+};
 export const windowGlow = { color: '214, 232, 245', outer: 120 };
 
 export const storageKey = 'fayespark.room.weather';

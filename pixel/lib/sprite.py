@@ -3,7 +3,8 @@
 from .png import Image
 
 # 图层：数字越大越靠上。object 层内部再按落地点深度排序。
-LAYERS = {'floor': 0, 'wall': 10, 'rug': 20, 'shadow': 30, 'object': 100}
+# emissive 是自发光的东西（灯笼），放在前端的明暗叠加层（z 5000 起）上面，夜里不会被压暗。
+LAYERS = {'floor': 0, 'wall': 10, 'rug': 20, 'shadow': 30, 'object': 100, 'emissive': 5010}
 
 
 class Sprite:
@@ -55,3 +56,26 @@ def sheet(frames):
         for j in range(h):
             out.px[j][k * w:(k + 1) * w] = f.px[j]
     return out
+
+
+def on_left_wall(tex, x=0.0):
+    """把左墙面上的平面贴图变形成屏幕上的图（贴墙变形）。
+
+    tex: {(列, 行): RGBA}，列是 y 的整数格（[y, y+1)），行是 z 的整数格。
+    返回 (img, anchor)，anchor 是世界原点在图里的像素坐标。
+    每个屏幕像素中心反算回墙面坐标再取最近的格子，所以墙上的水平线变成干净的 2:1 线。
+    """
+    import math
+    cols = [c for c, _ in tex]
+    rows = [r for _, r in tex]
+    c0, c1, r0, r1 = min(cols), max(cols) + 1, min(rows), max(rows) + 1
+    umin, umax = math.floor(x - c1), math.ceil(x - c0)
+    vmin = math.floor((x + c0) / 2 - r1)
+    vmax = math.ceil((x + c1) / 2 - r0)
+
+    def px(u, v, i, j):
+        y = x - u
+        z = (x + y) / 2 - v
+        return tex.get((math.floor(y), math.floor(z)))
+
+    return paint(umin, vmin, umax - umin, vmax - vmin, px), (-umin, -vmin)

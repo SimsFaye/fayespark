@@ -45,6 +45,8 @@ RAMPS = {
     'SKY_DUSK': _ramp('#3b3156', '#5a3f66', '#83506e', '#b06470', '#d77f6f', '#eda574', '#f7cd8e'),
     'SKY_NIGHT': _ramp('#0b1020', '#111a30', '#18243f', '#223150', '#2e4062', '#3e5276', '#56698c'),
     'HILL': _ramp('#141e1c', '#1e2b27', '#2a3a33', '#384b40', '#4a5f50', '#5f7663', '#7a9179'),
+    # 串灯的纸灯笼（自发光，不受光照）
+    'LANTERN': _ramp('#7a3e1a', '#b4602a', '#e08c42', '#f4b260', '#fbd08a', '#fde6b4', '#fff8e6'),
 }
 
 # 单色
@@ -67,3 +69,20 @@ def pick(ramp, level):
 
 def css(color):
     return '#%02x%02x%02x' % color
+
+
+# 照片映射到色板时用的颜色：自发光的火焰和灯笼不算，免得照片里冒出发光的橙色
+PHOTO_RAMPS = [k for k in RAMPS if k not in ('FIRE', 'LANTERN')]
+_PHOTO_COLORS = sorted({c for k in PHOTO_RAMPS for c in RAMPS[k]})
+_nearest_cache = {}
+
+
+def nearest(rgb):
+    """色板里离 rgb 最近的颜色（按人眼对绿色更敏感加权）。"""
+    key = tuple(int(c) for c in rgb[:3])
+    hit = _nearest_cache.get(key)
+    if hit is None:
+        r, g, b = key
+        hit = min(_PHOTO_COLORS, key=lambda c: 2 * (c[0] - r) ** 2 + 4 * (c[1] - g) ** 2 + 3 * (c[2] - b) ** 2)
+        _nearest_cache[key] = hit
+    return hit
