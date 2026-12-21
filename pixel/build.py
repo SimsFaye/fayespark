@@ -37,6 +37,7 @@ LAYOUT = {
     'table': (74, 98),
     'fireplace': (110, 0),
     'photowall': (0, 0),
+    'bookshelf': (8, 104),
 }
 
 # 样板图里用哪个变体

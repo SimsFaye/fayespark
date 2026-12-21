@@ -1,6 +1,8 @@
 // Client side of the living room: integer scaling, time of day, weather, fire flicker,
-// rain/snow particles in the window, the string lights, and the clickable objects.
+// rain/snow particles in the window, the string lights, the clickable objects, and the room sounds.
 import type { TimeOfDay, Weather } from '../../data/room/atmosphere';
+import type { music } from '../../data/room/music';
+import { RoomSound } from './sound';
 
 type Point = number[];
 type Config = {
@@ -21,7 +23,16 @@ type Config = {
     souvenirs: Record<string, Picture>;
     weathers: Weather[];
     storageKey: string;
-    text: { weather: Record<Weather, string>; windowLabel: string; changed: string; original: string };
+    music: typeof music;
+    text: {
+        weather: Record<Weather, string>;
+        windowLabel: string;
+        changed: string;
+        original: string;
+        playing: string;
+        stopped: string;
+        rainOnly: string;
+    };
 };
 type Picture = { src: string; caption?: string; note?: string; date?: string; original?: string };
 
@@ -104,6 +115,59 @@ export function startRoom(root: HTMLElement) {
         .join(',');
     glowLanterns.style.opacity = String(lg.opacity[time]);
 
+    let statusTimer = 0;
+    const say = (text: string) => {
+        status.textContent = text;
+        status.classList.add('is-visible');
+        clearTimeout(statusTimer);
+        statusTimer = window.setTimeout(() => status.classList.remove('is-visible'), 2200);
+    };
+
+    // ---- sounds: nothing plays until a click ----
+    const sound = new RoomSound(cfg.music.tracks, cfg.music.musicBox, cfg.music.defaultVolume);
+    const volume = root.querySelector<HTMLInputElement>('[data-sound-volume]')!;
+    try {
+        const saved = localStorage.getItem(cfg.music.volumeKey);
+        if (saved !== null && !Number.isNaN(Number(saved))) volume.value = saved;
+    } catch {
+        // Storage blocked; use the default volume.
+    }
+    sound.setVolume(Number(volume.value));
+    volume.addEventListener('input', () => {
+        sound.setVolume(Number(volume.value));
+        try {
+            localStorage.setItem(cfg.music.volumeKey, volume.value);
+        } catch {
+            // Not saved.
+        }
+    });
+    const fireButton = root.querySelector<HTMLButtonElement>('[data-sound="fire"]')!;
+    const rainButton = root.querySelector<HTMLButtonElement>('[data-sound="rain"]')!;
+    const toggle = (button: HTMLButtonElement, set: (on: boolean) => void) => {
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(on));
+        set(on);
+    };
+    fireButton.addEventListener('click', () => toggle(fireButton, (on) => sound.setFire(on)));
+    rainButton.addEventListener('click', () => toggle(rainButton, (on) => sound.setRain(on)));
+
+    const player = root.querySelector<HTMLButtonElement>('[data-object="turntable"]');
+    player?.addEventListener('click', () => {
+        const on = !player.classList.contains('is-playing');
+        player.classList.toggle('is-playing', on);
+        player.setAttribute('aria-pressed', String(on));
+        if (on) {
+            sound.playMusic().catch(() => {
+                player.classList.remove('is-playing');
+                player.setAttribute('aria-pressed', 'false');
+            });
+            say(cfg.text.playing.replace('{t}', sound.musicTitle));
+        } else {
+            sound.stopMusic();
+            say(cfg.text.stopped);
+        }
+    });
+
     const applyWeather = () => {
         const sky = `${time}-${weather === 'clear' ? 'clear' : 'overcast'}`;
         for (const img of skies) img.hidden = img.dataset.variant !== sky;
@@ -113,10 +177,16 @@ export function startRoom(root: HTMLElement) {
         glowWindow.style.opacity = String(look.window * (wet ? 0.5 : 1));
         root.dataset.weather = weather;
         windowButton?.setAttribute('aria-label', cfg.text.windowLabel.replace('{w}', cfg.text.weather[weather]));
+        // Rain sounds only make sense while it rains.
+        rainButton.disabled = weather !== 'rain';
+        rainButton.title = weather === 'rain' ? '' : cfg.text.rainOnly;
+        if (weather !== 'rain' && rainButton.getAttribute('aria-pressed') === 'true') {
+            rainButton.setAttribute('aria-pressed', 'false');
+            sound.setRain(false);
+        }
     };
     applyWeather();
 
-    let statusTimer = 0;
     windowButton?.addEventListener('click', () => {
         weather = cfg.weathers[(cfg.weathers.indexOf(weather) + 1) % cfg.weathers.length];
         try {
@@ -126,10 +196,7 @@ export function startRoom(root: HTMLElement) {
         }
         applyWeather();
         startParticles();
-        status.textContent = cfg.text.changed.replace('{w}', cfg.text.weather[weather]);
-        status.classList.add('is-visible');
-        clearTimeout(statusTimer);
-        statusTimer = window.setTimeout(() => status.classList.remove('is-visible'), 2200);
+        say(cfg.text.changed.replace('{w}', cfg.text.weather[weather]));
     });
 
     // ---- fire flicker ----
@@ -242,10 +309,12 @@ export function startRoom(root: HTMLElement) {
         if (e.target === photoDialog) photoDialog.close();
     });
 
-    // ---- notebook -> old blog ----
-    const dialog = root.querySelector<HTMLDialogElement>('[data-room-dialog="notebook"]')!;
-    root.querySelector('[data-object="notebook"]')?.addEventListener('click', () => dialog.showModal());
-    dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) dialog.close(); // click on the backdrop
-    });
+    // ---- notebook -> old blog, bookshelf -> book list ----
+    for (const name of ['notebook', 'bookshelf']) {
+        const dialog = root.querySelector<HTMLDialogElement>(`[data-room-dialog="${name === 'bookshelf' ? 'books' : name}"]`)!;
+        root.querySelector(`[data-object="${name}"]`)?.addEventListener('click', () => dialog.showModal());
+        dialog.addEventListener('click', (e) => {
+            if (e.target === dialog) dialog.close(); // click on the backdrop
+        });
+    }
 }

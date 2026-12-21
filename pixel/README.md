@@ -68,3 +68,17 @@ python3 pixel/build.py photowall       # 重新排照片墙
 ```
 
 `scene` 是 `lib/scene.py` 的 `KINDS` 之一。改完跑 `build.py photowall`。明信片在 `date` 当天之前不会显示。
+
+## 书架和唱机
+
+`sprites/bookshelf.py` 输出矮书架（含书和地面投影）和唱机。唱机是一张 sprite sheet：第 0 帧停着，后面几帧是唱片在转，前端点击后才播放。
+
+**书单**写在 `src/data/room/books.json`（Python 和前端共用）：
+
+```json
+[{ "title": "A Book", "author": "Someone", "color": "SAGE", "note": "Why I keep it.", "link": "https://..." }]
+```
+
+`color` 是 `bookshelf.py` 里 `SPINE_RAMPS` 之一。改完跑 `python3 pixel/build.py bookshelf`。上层放不下时脚本会报错。
+
+曲目写在 `src/data/room/music.ts`，音乐文件放 `public/room/audio/`；没有曲目时唱机放浏览器合成的八音盒曲子。

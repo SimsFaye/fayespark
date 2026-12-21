@@ -498,6 +498,55 @@
           ]
         ]
       }
+    },
+    "bookshelf_shadow": {
+      "module": "bookshelf",
+      "width": 90,
+      "height": 85,
+      "x": 187,
+      "y": 179,
+      "z": 30,
+      "pos": [
+        8,
+        104
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/bookshelf_shadow.png"
+    },
+    "bookshelf": {
+      "module": "bookshelf",
+      "width": 90,
+      "height": 85,
+      "x": 187,
+      "y": 179,
+      "z": 324,
+      "pos": [
+        8,
+        104
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/bookshelf.png"
+    },
+    "turntable": {
+      "module": "bookshelf",
+      "width": 31,
+      "height": 17,
+      "x": 231,
+      "y": 181,
+      "z": 325,
+      "pos": [
+        8,
+        104
+      ],
+      "layer": "object",
+      "frames": 9,
+      "frameMs": 110,
+      "file": "sprites/turntable.png",
+      "player": true
     }
   }
 }

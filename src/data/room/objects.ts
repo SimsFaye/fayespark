@@ -9,10 +9,11 @@ export const notebookLinks = [
     { href: '/contact', text: 'Contact', note: 'Say hello' }
 ];
 
-export const interactive: Record<string, 'notebook' | 'window' | 'album'> = {
+export const interactive: Record<string, 'notebook' | 'window' | 'album' | 'bookshelf'> = {
     notebook: 'notebook',
     window: 'window',
-    album: 'album'
+    album: 'album',
+    bookshelf: 'bookshelf'
 };
 
 // The locked album on the photo wall. photo_album stays private (Cloudflare Access asks friends to sign in);
