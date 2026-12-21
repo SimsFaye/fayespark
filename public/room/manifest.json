@@ -1,0 +1,267 @@
+{
+  "canvas": {
+    "width": 640,
+    "height": 360
+  },
+  "origin": [
+    320,
+    180
+  ],
+  "colors": {
+    "background": "#2b211c",
+    "rain": "#9fb6c8",
+    "snow": "#f3f1ea",
+    "highlight": "#fff3c4"
+  },
+  "sprites": {
+    "room": {
+      "module": "room",
+      "width": 352,
+      "height": 352,
+      "x": 144,
+      "y": 4,
+      "z": 0,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "floor",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/room.png"
+    },
+    "window_sky": {
+      "module": "window",
+      "width": 52,
+      "height": 100,
+      "x": 246,
+      "y": 53,
+      "z": 10,
+      "pos": [
+        0,
+        48
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "files": {
+        "day-clear": "sprites/window_sky_day-clear.png",
+        "day-overcast": "sprites/window_sky_day-overcast.png",
+        "dusk-clear": "sprites/window_sky_dusk-clear.png",
+        "dusk-overcast": "sprites/window_sky_dusk-overcast.png",
+        "night-clear": "sprites/window_sky_night-clear.png",
+        "night-overcast": "sprites/window_sky_night-overcast.png"
+      }
+    },
+    "window": {
+      "module": "window",
+      "width": 69,
+      "height": 117,
+      "x": 240,
+      "y": 47,
+      "z": 12,
+      "pos": [
+        0,
+        48
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/window.png",
+      "points": {
+        "glass": [
+          [
+            298,
+            53.0
+          ],
+          [
+            246,
+            79.0
+          ],
+          [
+            246,
+            153.0
+          ],
+          [
+            298,
+            127.0
+          ]
+        ],
+        "light": [
+          [
+            272,
+            103.0
+          ]
+        ]
+      }
+    },
+    "rug": {
+      "module": "rug",
+      "width": 160,
+      "height": 83,
+      "x": 244,
+      "y": 224,
+      "z": 20,
+      "pos": [
+        88,
+        84
+      ],
+      "layer": "rug",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/rug.png"
+    },
+    "plant_shadow": {
+      "module": "plant",
+      "width": 100,
+      "height": 118,
+      "x": 310,
+      "y": 128,
+      "z": 30,
+      "pos": [
+        60,
+        12
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/plant_shadow.png"
+    },
+    "plant": {
+      "module": "plant",
+      "width": 100,
+      "height": 118,
+      "x": 310,
+      "y": 128,
+      "z": 244,
+      "pos": [
+        60,
+        12
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/plant.png"
+    },
+    "armchair_shadow": {
+      "module": "armchair",
+      "width": 146,
+      "height": 124,
+      "x": 233,
+      "y": 133,
+      "z": 30,
+      "pos": [
+        32,
+        46
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/armchair_shadow.png"
+    },
+    "armchair": {
+      "module": "armchair",
+      "width": 146,
+      "height": 124,
+      "x": 233,
+      "y": 133,
+      "z": 256,
+      "pos": [
+        32,
+        46
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/armchair.png"
+    },
+    "table_shadow": {
+      "module": "table",
+      "width": 76,
+      "height": 64,
+      "x": 258,
+      "y": 222,
+      "z": 30,
+      "pos": [
+        74,
+        98
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/table_shadow.png"
+    },
+    "table": {
+      "module": "table",
+      "width": 76,
+      "height": 64,
+      "x": 258,
+      "y": 222,
+      "z": 444,
+      "pos": [
+        74,
+        98
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/table.png"
+    },
+    "notebook": {
+      "module": "table",
+      "width": 24,
+      "height": 15,
+      "x": 281,
+      "y": 228,
+      "z": 445,
+      "pos": [
+        74,
+        98
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/notebook.png"
+    },
+    "fireplace": {
+      "module": "fireplace",
+      "width": 93,
+      "height": 213,
+      "x": 373,
+      "y": 51,
+      "z": 320,
+      "pos": [
+        110,
+        0
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/fireplace.png",
+      "points": {
+        "light": [
+          [
+            423,
+            223.5
+          ]
+        ]
+      }
+    },
+    "fire": {
+      "module": "fireplace",
+      "width": 30,
+      "height": 54,
+      "x": 408,
+      "y": 192,
+      "z": 321,
+      "pos": [
+        110,
+        0
+      ],
+      "layer": "object",
+      "frames": 8,
+      "frameMs": 110,
+      "file": "sprites/fire.png"
+    }
+  }
+}

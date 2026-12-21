@@ -20,3 +20,8 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 .vercel
+
+# pixel/ 的本地预览图和照片原图，不进仓库
+pixel/out/
+pixel/input/
+__pycache__/

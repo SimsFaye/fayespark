@@ -1,0 +1,57 @@
+"""sprite 脚本的输出单位，以及直接在屏幕上逐像素画的工具（火焰、窗外这类不需要光照的东西）。"""
+
+from .png import Image
+
+# 图层：数字越大越靠上。object 层内部再按落地点深度排序。
+LAYERS = {'floor': 0, 'wall': 10, 'rug': 20, 'shadow': 30, 'object': 100}
+
+
+class Sprite:
+    """
+    img:      图像；动画是横向排开的 sprite sheet，每帧宽 img.w // frames
+    anchor:   所属物件的世界原点在（单帧）图里的像素坐标
+    layer:    见 LAYERS
+    z_bias:   同一物件的几层之间的先后（比如火焰压在壁炉上面）
+    variants: {名字: Image}，几张同尺寸的图里同一时间只显示一张（比如不同天气的窗外）
+    meta:     额外信息，其中 points 里的屏幕坐标（相对世界原点）会被换算成画布坐标
+    """
+
+    def __init__(self, name, img=None, anchor=(0, 0), layer='object', frames=1, frame_ms=0,
+                 z_bias=0, variants=None, meta=None):
+        self.name, self.img, self.anchor, self.layer = name, img, anchor, layer
+        self.frames, self.frame_ms, self.z_bias = frames, frame_ms, z_bias
+        self.variants = variants
+        self.meta = meta or {}
+
+    @property
+    def size(self):
+        img = self.img or next(iter(self.variants.values()))
+        return img.w // self.frames, img.h
+
+
+def from_result(name, res, layer='object', z_bias=0, **kw):
+    """render() 的结果拆成物件本身和地面投影两层。"""
+    out = [Sprite(name, res.img, res.anchor, layer=layer, z_bias=z_bias, **kw)]
+    if res.shadow is not None:
+        out.append(Sprite(f'{name}_shadow', res.shadow, res.anchor, layer='shadow'))
+    return out
+
+
+def paint(umin, vmin, w, h, fn):
+    """逐像素画一张图。fn(u, v, i, j) 返回 RGBA 或 None；(u, v) 是像素中心相对世界原点的屏幕坐标。"""
+    img = Image(w, h)
+    for j in range(h):
+        v = vmin + j + 0.5
+        for i in range(w):
+            img.px[j][i] = fn(umin + i + 0.5, v, i, j)
+    return img
+
+
+def sheet(frames):
+    """几帧同尺寸的图横向拼成一张 sprite sheet。"""
+    w, h = frames[0].w, frames[0].h
+    out = Image(w * len(frames), h)
+    for k, f in enumerate(frames):
+        for j in range(h):
+            out.px[j][k * w:(k + 1) * w] = f.px[j]
+    return out

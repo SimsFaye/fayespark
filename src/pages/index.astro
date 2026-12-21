@@ -1,46 +1,34 @@
 ---
-import { getCollection } from 'astro:content';
-import Button from '../components/Button.astro';
-import Hero from '../components/Hero.astro';
-import PostPreview from '../components/PostPreview.astro';
-import ProjectPreview from '../components/ProjectPreview.astro';
+// Home: Faye's pixel living room. The old blog home lives behind the notebook on the side table.
+import 'lxgw-wenkai-webfont/lxgwwenkai-regular.css';
+import Room from '../components/room/Room.astro';
 import siteConfig from '../data/site-config';
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { sortItemsByDateDesc } from '../utils/data-utils';
+import { ui } from '../data/room/ui';
 
-const posts = (await getCollection('blog')).sort(sortItemsByDateDesc);
-const featuredPosts = posts.filter(({ data }) => data.isFeatured);
-
-const projects = (await getCollection('build')).sort(sortItemsByDateDesc);
-const featuredProjects = projects.filter(({ data }) => data.isFeatured);
+const canonical = new URL('/', Astro.site);
 ---
 
-<BaseLayout description={siteConfig.description}>
-    <Hero {...siteConfig.hero} />
-    {
-        featuredProjects?.length > 0 && (
-            <div class="mb-16 sm:mb-24">
-                <h2 class="mb-12 font-serif text-xl italic sm:mb-16 sm:text-2xl">Build</h2>
-                {featuredProjects.map((project) => (
-                    <ProjectPreview project={project} class="mb-10 sm:mb-12" headingLevel="h3" />
-                ))}
-                <div class="mt-12 sm:mt-16">
-                    <Button href="/build">View All</Button>
-                </div>
-            </div>
-        )
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={ui.description} />
+        <meta name="theme-color" content="#2b211c" />
+        <link rel="canonical" href={canonical} />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={new URL('rss.xml', Astro.site)} />
+        <title>{ui.title}</title>
+    </head>
+    <body>
+        <Room />
+    </body>
+</html>
+
+<style is:global>
+    html,
+    body {
+        margin: 0;
+        background: #2b211c;
     }
-    {
-        featuredPosts?.length > 0 && (
-            <div class="mb-16 sm:mb-24">
-                <h2 class="mb-12 font-serif text-xl italic sm:mb-16 sm:text-2xl">Life</h2>
-                {featuredPosts.map((post) => (
-                    <PostPreview post={post} class="mb-10 sm:mb-12" headingLevel="h3" />
-                ))}
-                <div class="mt-12 sm:mt-16">
-                    <Button href="/life">View All</Button>
-                </div>
-            </div>
-        )
-    }
-</BaseLayout>
+</style>
