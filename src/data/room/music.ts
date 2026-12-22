@@ -4,7 +4,7 @@
 //         played in order, then from the top again. While the list is empty, the record player plays
 //         the music box tune below, which the browser synthesises (no audio file at all).
 //
-// The fire and rain sounds are synthesised in the browser too (src/components/room/sound.ts).
+// The fire and rain sounds are synthesised in the browser too (src/components/room/ambience.ts).
 
 export type Track = { title: string; src: string };
 
