@@ -47,6 +47,9 @@ RAMPS = {
     'HILL': _ramp('#141e1c', '#1e2b27', '#2a3a33', '#384b40', '#4a5f50', '#5f7663', '#7a9179'),
     # 串灯的纸灯笼（自发光，不受光照）
     'LANTERN': _ramp('#7a3e1a', '#b4602a', '#e08c42', '#f4b260', '#fbd08a', '#fde6b4', '#fff8e6'),
+    # 第 2 阶段：小人的皮肤（偏白的暖调亚裔肤色）和头发（近黑，带一点冷紫的光泽）
+    'SKIN': _ramp('#6a4034', '#a8705e', '#cf9a84', '#e6b8a0', '#f2cdb6', '#f9dfcc', '#fff0e4'),
+    'HAIR': _ramp('#120c10', '#1e161c', '#2b2129', '#3a2e38', '#4d404c', '#665a66', '#857a86'),
 }
 
 # 单色
@@ -71,8 +74,9 @@ def css(color):
     return '#%02x%02x%02x' % color
 
 
-# 照片映射到色板时用的颜色：自发光的火焰和灯笼不算，免得照片里冒出发光的橙色
-PHOTO_RAMPS = [k for k in RAMPS if k not in ('FIRE', 'LANTERN')]
+# 照片映射到色板时用的颜色：自发光的火焰和灯笼不算，免得照片里冒出发光的橙色；
+# 小人用的皮肤和头发是后加的，也不算，免得已经生成的照片换色
+PHOTO_RAMPS = [k for k in RAMPS if k not in ('FIRE', 'LANTERN', 'SKIN', 'HAIR')]
 _PHOTO_COLORS = sorted({c for k in PHOTO_RAMPS for c in RAMPS[k]})
 _nearest_cache = {}
 

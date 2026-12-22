@@ -90,3 +90,11 @@ python3 pixel/build.py photowall       # 重新排照片墙
 - 四种饮料的杯子、液体颜色、从推车上哪样东西倒出来、是不是热的，都写在 `cart.py` 的 `DRINKS` 和 `CUPS`。
 - 菜单文字写在 `src/data/room/drinks.ts`，id 和 `DRINKS` 对应；`DRINKS` 里没有的饮料不会出现在菜单里。
 - 茶几上那杯的热气和柠檬水的气泡是前端粒子，位置来自 manifest 里 `cup_<id>` 的 `points`（`top` 液面中心，`bottom` 液体底部）。
+
+## 小人
+
+`sprites/faye.py` 输出小人（20 帧的 sprite sheet，倒数第 2 帧闭眼）和脚下的投影。身体、头发、脸都是 `lib/figure.py` 的二维形状（椭圆、胶囊、多边形），自带法线，按右上方来光上色、抖动、描边；眼睛、嘴、腮红、发夹和裙子上的图案是文件里手画的字符格子。
+
+- 发型、刘海、马尾、眼睛的形状都是文件顶部的常量（`BANGS`、`TAIL`、`NEAR_EYE` 等）。
+- `python3 pixel/faye_styles.py` 输出睁眼 / 闭眼的放大图和原大图到 `pixel/out/faye_styles.png`。
+- 改完跑 `python3 pixel/build.py faye --preview` 看 6× 预览。

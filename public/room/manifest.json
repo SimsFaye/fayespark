@@ -785,6 +785,38 @@
           ]
         ]
       }
+    },
+    "faye_shadow": {
+      "module": "faye",
+      "width": 22,
+      "height": 6,
+      "x": 341,
+      "y": 237,
+      "z": 30,
+      "pos": [
+        76,
+        44
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/faye_shadow.png"
+    },
+    "faye": {
+      "module": "faye",
+      "width": 48,
+      "height": 64,
+      "x": 326,
+      "y": 177,
+      "z": 340,
+      "pos": [
+        76,
+        44
+      ],
+      "layer": "object",
+      "frames": 20,
+      "frameMs": 150,
+      "file": "sprites/faye.png"
     }
   }
 }
