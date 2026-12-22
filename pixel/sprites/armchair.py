@@ -210,5 +210,5 @@ def build():
     out = from_result('armchair', bare)
     out[1].img = full.shadow   # 投影还按带毯子算（两次渲染的范围一样）
     (blanket_img,), anchor = cutout([full], 'blanket')
-    out.append(Sprite('armchair_blanket', blanket_img, anchor, z_bias=2, meta={'blanket': True}))
+    out.append(Sprite('armchair_blanket', blanket_img, anchor, z_bias=2, meta={'hideWhen': 'sleep'}))
     return out

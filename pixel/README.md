@@ -103,7 +103,7 @@ python3 pixel/build.py photowall       # 重新排照片墙
 | `sleep` 盖毯子睡觉，冒 Zzz | 沙发 (32, 90) | 8 × 500 ms |
 
 - 坐进沙发的动作和沙发同一个落地点，z 排在沙发和扶手上的毛毯（`armchair_blanket`，单独一层）之间。靠近观众的扶手要挡住她：`faye.py` 拿 `armchair.scene()` 的零件名，把落在 `arm_left` / `roll_left` 上的像素挖掉。
-- 睡觉时毯子盖在她身上，前端把扶手上那层毛毯藏起来。
+- 睡觉时毯子盖在她身上，前端把扶手上那层毛毯藏起来；出门时衣帽架上的围巾和包（`coatrack.py` 的 `coatrack_things`）也藏起来。两者都是 manifest 里的 `hideWhen: <状态>`。
 - 不在家时茶几的笔记本上贴一张便签（`table.py` 的 `away_note`，`faye: away`），点开显示 `status.ts` 里的字。
 - 发型、刘海、马尾、眼睛的形状都是文件顶部的常量（`BANGS`、`TAIL`、`EYES` 等）。
 - `python3 pixel/faye_styles.py` 把每个动作里不重复的帧放大输出到 `pixel/out/faye_styles.png`。

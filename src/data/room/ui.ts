@@ -3,7 +3,7 @@ export const ui = {
     title: 'Fayespark',
     description: "Faye's little pixel living room. Come in, sit by the fire.",
     roomLabel:
-        "Faye's living room: an armchair, a fire in the fireplace, a plant, a rug, a small side table, a wall of photos under warm string lights, a low bookshelf with a record player on top, and a drinks cart.",
+        "Faye's living room: an armchair, a fire in the fireplace, a plant, a rug, a small side table, a wall of photos under warm string lights, a low bookshelf with a record player on top, a drinks cart, and a white bedroom door in a pink frame with a coat rack beside it.",
     hint: 'Try the notebook on the table, the window, the photos, the books, the record player, or the drinks cart. Scroll to zoom in, drag to look around.',
     close: 'Close',
     notebook: {
@@ -49,7 +49,7 @@ export const ui = {
         warm: 'Faye is warming her hands at the fire.',
         read: 'Faye is curled up in the armchair with a book.',
         sleep: 'Faye has fallen asleep in the armchair under the blanket.',
-        away: 'Faye is out. She left a note on the notebook.'
+        away: 'Faye is out. Her scarf and bag are gone from the coat rack, and she left a note on the notebook.'
     } as Record<string, string>,
     note: {
         label: 'A note Faye left on the notebook',

@@ -50,6 +50,11 @@ RAMPS = {
     # 第 2 阶段：小人的皮肤（偏白的暖调亚裔肤色）和头发（近黑，带一点冷紫的光泽）
     'SKIN': _ramp('#6a4034', '#a8705e', '#cf9a84', '#e6b8a0', '#f2cdb6', '#f9dfcc', '#fff0e4'),
     'HAIR': _ramp('#120c10', '#1e161c', '#2b2129', '#3a2e38', '#4d404c', '#665a66', '#857a86'),
+    # 卧室门的粉色门套、围巾的蓝绿条纹
+    # 卧室门套：接近白的淡粉，亮面是 #f5d6db
+    'BLUSH': _ramp('#6e4c52', '#9c787e', '#bf9ca2', '#d8b8bd', '#e8c8cd', '#f5d6db', '#fbe9eb'),
+    'PINK': _ramp('#5c2a33', '#8a3f4a', '#b45a63', '#d6767c', '#e9989a', '#f4b8b6', '#fcd9d4'),
+    'TEAL': _ramp('#132c2e', '#1d4042', '#2a5a5a', '#3a7572', '#52908a', '#73aba2', '#9cc8bd'),
 }
 
 # 单色
@@ -75,8 +80,8 @@ def css(color):
 
 
 # 照片映射到色板时用的颜色：自发光的火焰和灯笼不算，免得照片里冒出发光的橙色；
-# 小人用的皮肤和头发是后加的，也不算，免得已经生成的照片换色
-PHOTO_RAMPS = [k for k in RAMPS if k not in ('FIRE', 'LANTERN', 'SKIN', 'HAIR')]
+# 小人用的皮肤和头发、门和围巾的粉色蓝绿是后加的，也不算，免得已经生成的照片换色
+PHOTO_RAMPS = [k for k in RAMPS if k not in ('FIRE', 'LANTERN', 'SKIN', 'HAIR', 'PINK', 'TEAL', 'BLUSH')]
 _PHOTO_COLORS = sorted({c for k in PHOTO_RAMPS for c in RAMPS[k]})
 _nearest_cache = {}
 

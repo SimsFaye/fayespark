@@ -82,10 +82,12 @@ export function startRoom(root: HTMLElement) {
     const status = root.querySelector<HTMLElement>('[data-room-status]')!;
     const { width: W, height: H } = cfg.canvas;
 
-    // ---- integer scale, mouse-wheel zoom in whole steps ----
+    // ---- integer scale; the mouse wheel zooms smoothly and settles on a whole multiple ----
+    // While the wheel turns the stage follows a fractional scale (eased every frame, like photo_album's shelf);
+    // once it stops, it glides to the nearest whole multiple so the pixels end up crisp and even.
     let base = 1;
-    let zoom = 0; // steps above the fitted scale
-    let scale = 1;
+    let scale = 1; // what is on screen now
+    let target = 1; // where the easing is heading
     let scrolled = false;
     const apply = (next: number, cx = innerWidth / 2, cy = innerHeight / 2) => {
         // Keep the room pixel under (cx, cy) where it is.
@@ -96,7 +98,7 @@ export function startRoom(root: HTMLElement) {
         frame.style.width = `${W * scale}px`;
         frame.style.height = `${H * scale}px`;
         stage.style.transform = `scale(${scale})`;
-        root.dataset.zoomed = String(zoom > 0);
+        root.dataset.zoomed = String(scale > base + 0.01);
         const after = frame.getBoundingClientRect();
         root.scrollLeft += after.left + px * scale - cx;
         root.scrollTop += after.top + py * scale - cy;
@@ -105,8 +107,10 @@ export function startRoom(root: HTMLElement) {
         const forced = Number(params.get('scale'));
         // Fit the height first: on a narrow phone the room may scroll sideways, but never vertically.
         const auto = Math.max(1, Math.floor(Math.min(innerHeight / H, Math.max(innerWidth / W, 1))));
+        const steps = Math.round(target - base);
         base = Number.isInteger(forced) && forced > 0 ? forced : auto;
-        apply(base + zoom);
+        target = base + Math.max(0, steps);
+        apply(target);
         if (!scrolled && W * scale > innerWidth) {
             root.scrollLeft = cfg.focus[0] * scale - innerWidth / 2;
             scrolled = true;
@@ -115,25 +119,61 @@ export function startRoom(root: HTMLElement) {
     fit();
     addEventListener('resize', fit);
 
-    // A trackpad sends many small wheel events; add them up so one swipe is about one step.
-    const ZOOM_STEPS = 3;
-    const WHEEL_STEP = 100;
-    let wheel = 0;
-    let wheelTimer = 0;
+    const ZOOM_STEPS = 3; // whole multiples above the fitted scale
+    const WHEEL_SPEED = 0.0025; // like photo_album: zoom by a factor of exp(-deltaY * speed)
+    const EASE = 14; // per second; higher catches up faster
+    const SETTLE_MS = 160; // the wheel counts as stopped after this long
+    let anchor = [innerWidth / 2, innerHeight / 2];
+    let zoomRaf = 0;
+    let lastFrame = 0;
+    let settleTimer = 0;
+    let pending = 0;
+    const animate = (t: number) => {
+        const dt = Math.min(0.05, (t - (lastFrame || t)) / 1000);
+        lastFrame = t;
+        const next = scale + (target - scale) * (1 - Math.exp(-dt * EASE));
+        if (Math.abs(target - next) < 0.002) {
+            apply(target, anchor[0], anchor[1]);
+            zoomRaf = 0;
+            lastFrame = 0;
+            // At a whole multiple again: let the browser repaint the room crisp at this size.
+            if (Number.isInteger(target)) stage.style.willChange = '';
+            return;
+        }
+        apply(next, anchor[0], anchor[1]);
+        zoomRaf = requestAnimationFrame(animate);
+    };
+    const zoomTo = (next: number) => {
+        target = Math.min(base + ZOOM_STEPS, Math.max(base, next));
+        if (reducedMotion.matches) {
+            apply(Math.round(target), anchor[0], anchor[1]);
+            target = scale;
+            return;
+        }
+        // While gliding, the stage is one GPU layer that only gets scaled. Without this the browser
+        // repaints every sprite at each in-between size and big ones blank out for a frame (the flicker).
+        stage.style.willChange = 'transform';
+        if (!zoomRaf) zoomRaf = requestAnimationFrame(animate);
+    };
     root.addEventListener(
         'wheel',
         (e) => {
             if ((e.target as Element).closest('dialog, .room-sound')) return;
             e.preventDefault(); // also stops the browser's own pinch zoom (ctrl + wheel)
-            wheel += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-            clearTimeout(wheelTimer);
-            wheelTimer = window.setTimeout(() => (wheel = 0), 200);
-            if (Math.abs(wheel) < WHEEL_STEP) return;
-            const next = Math.min(ZOOM_STEPS, Math.max(0, zoom + (wheel < 0 ? 1 : -1)));
-            wheel = 0;
-            if (next === zoom) return;
-            zoom = next;
-            apply(base + zoom, e.clientX, e.clientY);
+            anchor = [e.clientX, e.clientY];
+            const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+            clearTimeout(settleTimer);
+            if (reducedMotion.matches) {
+                // No gliding: one whole step per wheel gesture.
+                pending += dy;
+                settleTimer = window.setTimeout(() => {
+                    if (pending) zoomTo(scale + (pending < 0 ? 1 : -1));
+                    pending = 0;
+                }, SETTLE_MS);
+                return;
+            }
+            zoomTo(target * Math.exp(-dy * WHEEL_SPEED * (e.ctrlKey ? 2 : 1)));
+            settleTimer = window.setTimeout(() => zoomTo(Math.round(target)), SETTLE_MS);
         },
         { passive: false },
     );
@@ -451,7 +491,8 @@ export function fayeAction(f: Config['faye'], now = new Date()): string {
 function startFaye(root: HTMLElement, cfg: Config, forced: string | null) {
     const f = cfg.faye;
     const layers = [...root.querySelectorAll<HTMLElement>('[data-faye]')];
-    const blanket = root.querySelector<HTMLElement>('[data-blanket]');
+    // Things that go away with one of her states: the blanket while she sleeps under it, the coat while she is out.
+    const hiders = [...root.querySelectorAll<HTMLElement>('[data-hide-when]')];
     const stage = root.querySelector<HTMLElement>('[data-room-stage]')!;
     const valid = (a: string | null): a is string => !!a && (a === 'away' || f.actions.includes(a));
     let current = '';
@@ -460,7 +501,7 @@ function startFaye(root: HTMLElement, cfg: Config, forced: string | null) {
         if (action === current) return;
         current = action;
         for (const el of layers) el.classList.toggle('is-here', el.dataset.faye === action);
-        blanket?.classList.toggle('is-gone', action === 'sleep'); // the blanket is over her now
+        for (const el of hiders) el.classList.toggle('is-gone', el.dataset.hideWhen === action);
         root.dataset.faye = action;
         stage.setAttribute('aria-label', `${f.roomLabel} ${f.labels[action] ?? ''}`.trim());
     };

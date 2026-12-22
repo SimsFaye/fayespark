@@ -41,6 +41,8 @@ LAYOUT = {
     'cart': (152, 92),
     'cups': (82, 100),   # 和茶几同一个落地点
     'faye': (76, 44),
+    'door': (138, 0),
+    'coatrack': (162, 10),
 }
 
 # 样板图里用哪个变体，小人做哪个动作
@@ -164,8 +166,8 @@ def main():
                 continue  # 平时隐藏，泡了饮料才出现
             if 'faye' in entry and entry['faye'] != args.faye:
                 continue  # 同一时间只做一个动作（不在家时只有便签）
-            if entry.get('blanket') and args.faye == 'sleep':
-                continue  # 毯子盖在她身上
+            if entry.get('hideWhen') == args.faye:
+                continue  # 睡觉时毯子盖在她身上；出门时外套穿走了
             sample.blit(first_frame(built[name]), sprites[name]['x'], sprites[name]['y'])
         for s in SAMPLE_SCALES:
             sample.save(OUT / f'sample_{s}x.png', scale=s, bg=palette.BG)

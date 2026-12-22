@@ -32,7 +32,7 @@ type Entry = {
     cup?: string;
     hot?: boolean;
     faye?: string;
-    blanket?: boolean;
+    hideWhen?: string;
 };
 type Book = { title: string; author?: string; note?: string; link?: string };
 type Souvenir = { id: string; date: string; title: string; note?: string };
@@ -225,7 +225,7 @@ const config = {
                             alt=""
                             draggable="false"
                             data-sprite={s.name}
-                            data-blanket={s.blanket ? '' : undefined}
+                            data-hide-when={s.hideWhen}
                             style={box(s)}
                         />
                     );
@@ -596,12 +596,12 @@ const config = {
         opacity: 1;
         visibility: visible;
     }
-    [data-blanket] {
+    [data-hide-when] {
         transition:
             opacity 0.8s,
             visibility 0.8s;
     }
-    [data-blanket].is-gone {
+    [data-hide-when].is-gone {
         opacity: 0;
         visibility: hidden;
     }
@@ -700,7 +700,7 @@ const config = {
             animation: none;
         }
         .room-faye,
-        [data-blanket] {
+        [data-hide-when] {
             transition: none;
         }
     }

@@ -192,7 +192,7 @@
       "frames": 1,
       "frameMs": 0,
       "file": "sprites/armchair_blanket.png",
-      "blanket": true
+      "hideWhen": "sleep"
     },
     "table_shadow": {
       "module": "table",
@@ -921,6 +921,71 @@
       "frameMs": 150,
       "file": "sprites/faye_stand.png",
       "faye": "stand"
+    },
+    "door": {
+      "module": "door",
+      "width": 50,
+      "height": 140,
+      "x": 431,
+      "y": 122,
+      "z": 11,
+      "pos": [
+        138,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/door.png"
+    },
+    "coatrack_shadow": {
+      "module": "coatrack",
+      "width": 52,
+      "height": 99,
+      "x": 446,
+      "y": 181,
+      "z": 30,
+      "pos": [
+        162,
+        10
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/coatrack_shadow.png"
+    },
+    "coatrack": {
+      "module": "coatrack",
+      "width": 52,
+      "height": 99,
+      "x": 446,
+      "y": 181,
+      "z": 444,
+      "pos": [
+        162,
+        10
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/coatrack.png"
+    },
+    "coatrack_things": {
+      "module": "coatrack",
+      "width": 26,
+      "height": 43,
+      "x": 460,
+      "y": 195,
+      "z": 445,
+      "pos": [
+        162,
+        10
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/coatrack_things.png",
+      "hideWhen": "away"
     }
   }
 }
