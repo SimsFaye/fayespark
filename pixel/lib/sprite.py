@@ -15,11 +15,12 @@ class Sprite:
     z_bias:   同一物件的几层之间的先后（比如火焰压在壁炉上面）
     variants: {名字: Image}，几张同尺寸的图里同一时间只显示一张（比如不同天气的窗外）
     meta:     额外信息，其中 points 里的屏幕坐标（相对世界原点）会被换算成画布坐标
+    pos:      落地点（世界坐标）；不填就用 build.py 里 LAYOUT 给这个脚本的位置。小人每个动作在不同的地方
     """
 
     def __init__(self, name, img=None, anchor=(0, 0), layer='object', frames=1, frame_ms=0,
-                 z_bias=0, variants=None, meta=None):
-        self.name, self.img, self.anchor, self.layer = name, img, anchor, layer
+                 z_bias=0, variants=None, meta=None, pos=None):
+        self.name, self.img, self.anchor, self.layer, self.pos = name, img, anchor, layer, pos
         self.frames, self.frame_ms, self.z_bias = frames, frame_ms, z_bias
         self.variants = variants
         self.meta = meta or {}

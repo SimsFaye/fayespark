@@ -177,6 +177,23 @@
       "frameMs": 0,
       "file": "sprites/armchair.png"
     },
+    "armchair_blanket": {
+      "module": "armchair",
+      "width": 33,
+      "height": 41,
+      "x": 228,
+      "y": 209,
+      "z": 346,
+      "pos": [
+        32,
+        90
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/armchair_blanket.png",
+      "blanket": true
+    },
     "table_shadow": {
       "module": "table",
       "width": 76,
@@ -224,6 +241,23 @@
       "frames": 1,
       "frameMs": 0,
       "file": "sprites/notebook.png"
+    },
+    "away_note": {
+      "module": "table",
+      "width": 14,
+      "height": 9,
+      "x": 293,
+      "y": 235,
+      "z": 466,
+      "pos": [
+        82,
+        100
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/away_note.png",
+      "faye": "away"
     },
     "fireplace": {
       "module": "fireplace",
@@ -786,7 +820,24 @@
         ]
       }
     },
-    "faye_shadow": {
+    "faye_stand_shadow": {
+      "module": "faye",
+      "width": 22,
+      "height": 6,
+      "x": 241,
+      "y": 271,
+      "z": 30,
+      "pos": [
+        60,
+        128
+      ],
+      "layer": "shadow",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/faye_stand_shadow.png",
+      "faye": "stand"
+    },
+    "faye_warm_shadow": {
       "module": "faye",
       "width": 22,
       "height": 6,
@@ -800,9 +851,10 @@
       "layer": "shadow",
       "frames": 1,
       "frameMs": 0,
-      "file": "sprites/faye_shadow.png"
+      "file": "sprites/faye_warm_shadow.png",
+      "faye": "warm"
     },
-    "faye": {
+    "faye_warm": {
       "module": "faye",
       "width": 48,
       "height": 64,
@@ -814,9 +866,61 @@
         44
       ],
       "layer": "object",
+      "frames": 16,
+      "frameMs": 150,
+      "file": "sprites/faye_warm.png",
+      "faye": "warm"
+    },
+    "faye_read": {
+      "module": "faye",
+      "width": 64,
+      "height": 72,
+      "x": 232,
+      "y": 154,
+      "z": 345,
+      "pos": [
+        32,
+        90
+      ],
+      "layer": "object",
+      "frames": 24,
+      "frameMs": 250,
+      "file": "sprites/faye_read.png",
+      "faye": "read"
+    },
+    "faye_sleep": {
+      "module": "faye",
+      "width": 64,
+      "height": 72,
+      "x": 232,
+      "y": 154,
+      "z": 345,
+      "pos": [
+        32,
+        90
+      ],
+      "layer": "object",
+      "frames": 8,
+      "frameMs": 500,
+      "file": "sprites/faye_sleep.png",
+      "faye": "sleep"
+    },
+    "faye_stand": {
+      "module": "faye",
+      "width": 48,
+      "height": 64,
+      "x": 226,
+      "y": 211,
+      "z": 476,
+      "pos": [
+        60,
+        128
+      ],
+      "layer": "object",
       "frames": 20,
       "frameMs": 150,
-      "file": "sprites/faye.png"
+      "file": "sprites/faye_stand.png",
+      "faye": "stand"
     }
   }
 }

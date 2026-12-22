@@ -9,6 +9,7 @@ import { music } from '../../data/room/music';
 import { albumHref, focusLight, interactive, notebookLinks } from '../../data/room/objects';
 import { photos } from '../../data/room/photos';
 import souvenirList from '../../data/room/souvenirs.json';
+import { schedule, status, timeZone } from '../../data/room/status';
 import { ui } from '../../data/room/ui';
 
 type Entry = {
@@ -30,6 +31,8 @@ type Entry = {
     brew?: string;
     cup?: string;
     hot?: boolean;
+    faye?: string;
+    blanket?: boolean;
 };
 type Book = { title: string; author?: string; note?: string; link?: string };
 type Souvenir = { id: string; date: string; title: string; note?: string };
@@ -105,6 +108,15 @@ const config = {
         rainOnly: ui.sound.rainOnly,
         brewing: ui.drinks.brewing('{d}'),
         ready: ui.drinks.ready('{d}')
+    },
+    // Faye's actions that pixel/sprites/faye.py has drawn, and when she does which (room.ts picks one).
+    faye: {
+        actions: [...new Set(sprites.map((s) => s.faye).filter((a): a is string => !!a && a !== 'away'))],
+        schedule,
+        status,
+        timeZone,
+        labels: ui.faye,
+        roomLabel: ui.roomLabel
     }
 };
 ---
@@ -125,6 +137,26 @@ const config = {
                                 />
                             </button>
                         );
+                    }
+                    if (s.faye) {
+                        // Only one of these shows at a time: what Faye is doing now, or her note when she is out (room.ts).
+                        if (s.faye === 'away') {
+                            return (
+                                <button type="button" class="room-object room-faye" data-faye={s.faye} data-object="note" aria-label={ui.note.label} style={box(s)}>
+                                    <img src={`/room/${s.file}`} alt="" draggable="false" width={s.width} height={s.height} />
+                                </button>
+                            );
+                        }
+                        if (s.frames > 1) {
+                            return (
+                                <div
+                                    class="room-sprite room-anim room-faye"
+                                    data-faye={s.faye}
+                                    style={`${box(s)};background-image:url(/room/${s.file});--frames:${s.frames};--sheet:${px(-s.width * s.frames)};--duration:${s.frames * s.frameMs}ms`}
+                                />
+                            );
+                        }
+                        return <img class="room-sprite room-faye" src={`/room/${s.file}`} alt="" draggable="false" data-faye={s.faye} style={box(s)} />;
                     }
                     if (s.brew) {
                         // Plays once on the cart when a drink is picked (room.ts), then hides again.
@@ -186,7 +218,17 @@ const config = {
                             </button>
                         );
                     }
-                    return <img class="room-sprite" src={`/room/${s.file}`} alt="" draggable="false" data-sprite={s.name} style={box(s)} />;
+                    return (
+                        <img
+                            class="room-sprite"
+                            src={`/room/${s.file}`}
+                            alt=""
+                            draggable="false"
+                            data-sprite={s.name}
+                            data-blanket={s.blanket ? '' : undefined}
+                            style={box(s)}
+                        />
+                    );
                 })
             }
             <canvas
@@ -285,6 +327,14 @@ const config = {
                 ))
             }
         </ul>
+        <form method="dialog">
+            <button type="submit">{ui.close}</button>
+        </form>
+    </dialog>
+
+    <dialog class="room-dialog room-note" data-room-dialog="note" aria-labelledby="room-note-text">
+        <p id="room-note-text">{status.note}</p>
+        <p class="room-note-sign">{ui.note.sign}</p>
         <form method="dialog">
             <button type="submit">{ui.close}</button>
         </form>
@@ -534,6 +584,39 @@ const config = {
             background-position: var(--sheet) 0;
         }
     }
+    /* Faye fades from one action to the next. */
+    .room-faye {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 0.8s,
+            visibility 0.8s;
+    }
+    .room-faye.is-here {
+        opacity: 1;
+        visibility: visible;
+    }
+    [data-blanket] {
+        transition:
+            opacity 0.8s,
+            visibility 0.8s;
+    }
+    [data-blanket].is-gone {
+        opacity: 0;
+        visibility: hidden;
+    }
+    .room-note #room-note-text {
+        margin: 0.5rem 0 0.25rem;
+        color: #4a3a2e;
+        font-size: 1.5rem;
+        text-align: center;
+    }
+    .room-note .room-note-sign {
+        text-align: right;
+    }
+    .room-note .room-note-sign::before {
+        content: '— ';
+    }
     .room-drinks li {
         padding: 0;
     }
@@ -615,6 +698,10 @@ const config = {
         .room-anim,
         .room-player.is-playing .room-player-sheet {
             animation: none;
+        }
+        .room-faye,
+        [data-blanket] {
+            transition: none;
         }
     }
 </style>

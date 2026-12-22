@@ -43,6 +43,18 @@ export const ui = {
         brewing: (name: string) => `Making a ${name}...`,
         ready: (name: string) => `Your ${name} is on the side table.`
     },
+    // Added to the room's description so screen readers know what Faye is up to.
+    faye: {
+        stand: 'Faye is standing by the armchair.',
+        warm: 'Faye is warming her hands at the fire.',
+        read: 'Faye is curled up in the armchair with a book.',
+        sleep: 'Faye has fallen asleep in the armchair under the blanket.',
+        away: 'Faye is out. She left a note on the notebook.'
+    } as Record<string, string>,
+    note: {
+        label: 'A note Faye left on the notebook',
+        sign: 'Faye'
+    },
     sound: {
         label: 'Room sounds',
         fire: 'Fire',

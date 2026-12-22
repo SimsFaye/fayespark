@@ -4,12 +4,13 @@
 本地坐标：原点在沙发底面中心，正面朝 +x（屏幕右下），宽度沿 y，z 向上。
 """
 
+import functools
 import math
 
 from lib.render import Part, render
 from lib.shade import intensity
 from lib.shape import capsule, lathe_z, noise3, round_box
-from lib.sprite import from_result
+from lib.sprite import Sprite, cutout, from_result
 
 # ---- 可调参数 ----
 W = 52            # 总宽（沿 y）
@@ -169,7 +170,9 @@ def blanket(h):
     return 'SAGE', lv, 0.3
 
 
-def build():
+@functools.lru_cache(maxsize=None)
+def scene(with_blanket=True):
+    """渲染沙发。faye.py 也要用（坐进沙发时，靠近观众的扶手要挡住她），所以缓存起来。"""
     hw, hd = W / 2, D / 2
     pad = FUZZ + 1
     roll_z = z_base + ARM_H + 1
@@ -182,11 +185,12 @@ def build():
         Part('seat', fluff, sdf=fuzzy(sdf_seat), smooth=sdf_seat,
              aabb=((-hd, -hw + ARM_T - 2, z_seat - pad), (hd + pad, hw - ARM_T + 2, z_seat + SEAT_H + 2 + pad)),
              outline=(1, 3), tex=0.6),
-        Part('blanket', blanket, sdf=sdf_blanket,
+    ]
+    if with_blanket:
+        parts.append(Part('blanket', blanket, sdf=sdf_blanket,
              aabb=((BLANKET_X[0], blanket_yc - blanket_r - 1, BLANKET_DROP - 0.5),
                    (BLANKET_X[1], blanket_y_out + 1.5, blanket_zc + blanket_r + 1.5)),
-             outline=(0, 2)),
-    ]
+             outline=(0, 2)))
     for side, name in ((1, 'left'), (-1, 'right')):
         y0, y1 = sorted((side * (hw - ARM_T), side * hw))
         parts.append(Part(f'arm_{name}', linen, sdf=sdf_arm(side),
@@ -196,6 +200,15 @@ def build():
                           aabb=((-hd - pad, y0 - ROLL_R + ARM_T / 2 - pad - 1, roll_z - ROLL_R - pad),
                                 (hd + pad, y1 + ROLL_R - ARM_T / 2 + pad + 1, roll_z + ROLL_R + pad)),
                           outline=(1, 3), tex=0.6))
-    res = render(parts, margin=2, seed=SEED,
-                 floor_shadow=dict(alpha=120, ao=6.0, ao_strength=0.9, cast=0.55, pad=8))
-    return from_result('armchair', res)
+    return render(parts, margin=2, seed=SEED,
+                  floor_shadow=dict(alpha=120, ao=6.0, ao_strength=0.9, cast=0.55, pad=8))
+
+
+def build():
+    # 毛毯单独一层：Faye 盖着毯子睡觉时，扶手上的毯子要藏起来
+    full, bare = scene(True), scene(False)
+    out = from_result('armchair', bare)
+    out[1].img = full.shadow   # 投影还按带毯子算（两次渲染的范围一样）
+    (blanket_img,), anchor = cutout([full], 'blanket')
+    out.append(Sprite('armchair_blanket', blanket_img, anchor, z_bias=2, meta={'blanket': True}))
+    return out

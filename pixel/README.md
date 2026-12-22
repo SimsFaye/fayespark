@@ -93,8 +93,18 @@ python3 pixel/build.py photowall       # 重新排照片墙
 
 ## 小人
 
-`sprites/faye.py` 输出小人（20 帧的 sprite sheet，倒数第 2 帧闭眼）和脚下的投影。身体、头发、脸都是 `lib/figure.py` 的二维形状（椭圆、胶囊、多边形），自带法线，按右上方来光上色、抖动、描边；眼睛、嘴、腮红、发夹和裙子上的图案是文件里手画的字符格子。
+`sprites/faye.py` 按 `ACTIONS` 给每个动作输出一张 sprite sheet（`faye_<动作>.png`），站着的动作再带一张脚下的投影。每张都有自己的落地点（`Sprite.pos`，不用 `LAYOUT` 里 `faye` 那一项），manifest 里带 `faye: <动作>`，前端同一时间只显示一个。身体、头发、脸都是 `lib/figure.py` 的二维形状（椭圆、胶囊、多边形），自带法线，按右上方来光上色、抖动、描边；眼睛、嘴、腮红、发夹、Zzz 和裙子上的图案是文件里手画的字符格子。
 
-- 发型、刘海、马尾、眼睛的形状都是文件顶部的常量（`BANGS`、`TAIL`、`NEAR_EYE` 等）。
-- `python3 pixel/faye_styles.py` 输出睁眼 / 闭眼的放大图和原大图到 `pixel/out/faye_styles.png`。
-- 改完跑 `python3 pixel/build.py faye --preview` 看 6× 预览。
+| 动作 | 位置 | 帧 |
+|---|---|---|
+| `stand` 站着眨眼 | 沙发前面 (60, 128) | 20 × 150 ms |
+| `warm` 烤火搓手 | 壁炉前 (76, 44) | 16 × 150 ms |
+| `read` 看书，偶尔翻页 | 沙发 (32, 90) | 24 × 250 ms |
+| `sleep` 盖毯子睡觉，冒 Zzz | 沙发 (32, 90) | 8 × 500 ms |
+
+- 坐进沙发的动作和沙发同一个落地点，z 排在沙发和扶手上的毛毯（`armchair_blanket`，单独一层）之间。靠近观众的扶手要挡住她：`faye.py` 拿 `armchair.scene()` 的零件名，把落在 `arm_left` / `roll_left` 上的像素挖掉。
+- 睡觉时毯子盖在她身上，前端把扶手上那层毛毯藏起来。
+- 不在家时茶几的笔记本上贴一张便签（`table.py` 的 `away_note`，`faye: away`），点开显示 `status.ts` 里的字。
+- 发型、刘海、马尾、眼睛的形状都是文件顶部的常量（`BANGS`、`TAIL`、`EYES` 等）。
+- `python3 pixel/faye_styles.py` 把每个动作里不重复的帧放大输出到 `pixel/out/faye_styles.png`。
+- `python3 pixel/build.py --faye sleep` 让样板图里的小人做指定动作（默认 `read`，`away` 是不在家）。

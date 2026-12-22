@@ -43,14 +43,15 @@ LAYOUT = {
     'faye': (76, 44),
 }
 
-# 样板图里用哪个变体
+# 样板图里用哪个变体，小人做哪个动作
 SAMPLE_VARIANT = 'day-clear'
+SAMPLE_FAYE = 'read'
 PREVIEW_SCALE = 6
 SAMPLE_SCALES = (1, 2, 3)
 
 
 def place(module, sprite):
-    wx, wy = LAYOUT[module]
+    wx, wy = sprite.pos or LAYOUT[module]
     iso.check_floor_pos(wx, wy)
     du, dv = (int(c) for c in iso.to_screen(wx, wy))
     ox, oy = ORIGIN[0] + du, ORIGIN[1] + dv
@@ -105,6 +106,7 @@ def first_frame(sprite):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('names', nargs='*', help='only build these sprite scripts')
+    ap.add_argument('--faye', default=SAMPLE_FAYE, help='which of her actions goes in the sample (or "away")')
     ap.add_argument('--preview', action='store_true', help=f'also write {PREVIEW_SCALE}x previews to pixel/out/')
     args = ap.parse_args()
 
@@ -157,8 +159,13 @@ def main():
     if len(names) == len(LAYOUT):
         sample = Image(*CANVAS)
         for name in sorted(built, key=lambda k: sprites[k]['z']):
-            if 'brew' in sprites[name] or 'cup' in sprites[name]:
+            entry = sprites[name]
+            if 'brew' in entry or 'cup' in entry:
                 continue  # 平时隐藏，泡了饮料才出现
+            if 'faye' in entry and entry['faye'] != args.faye:
+                continue  # 同一时间只做一个动作（不在家时只有便签）
+            if entry.get('blanket') and args.faye == 'sleep':
+                continue  # 毯子盖在她身上
             sample.blit(first_frame(built[name]), sprites[name]['x'], sprites[name]['y'])
         for s in SAMPLE_SCALES:
             sample.save(OUT / f'sample_{s}x.png', scale=s, bg=palette.BG)

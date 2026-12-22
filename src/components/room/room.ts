@@ -1,8 +1,9 @@
 // Client side of the living room: integer scaling, time of day, weather, fire flicker,
 // rain/snow particles in the window, the string lights, the clickable objects, the room sounds,
-// and the drinks cart (brewing, the cup on the side table, its steam or bubbles).
+// the drinks cart (brewing, the cup on the side table, its steam or bubbles), and what Faye is doing.
 import type { TimeOfDay, Weather } from '../../data/room/atmosphere';
 import type { music } from '../../data/room/music';
+import type { schedule, status } from '../../data/room/status';
 import { RoomSound } from './sound';
 
 type Point = number[];
@@ -38,6 +39,14 @@ type Config = {
         rainOnly: string;
         brewing: string;
         ready: string;
+    };
+    faye: {
+        actions: string[];
+        schedule: typeof schedule;
+        status: typeof status;
+        timeZone: string;
+        labels: Record<string, string>;
+        roomLabel: string;
     };
 };
 type Picture = { src: string; caption?: string; note?: string; date?: string; original?: string };
@@ -383,7 +392,7 @@ export function startRoom(root: HTMLElement) {
     });
 
     // ---- notebook -> old blog, bookshelf -> book list, cart -> drinks menu ----
-    const dialogs: Record<string, string> = { notebook: 'notebook', bookshelf: 'books', cart: 'drinks' };
+    const dialogs: Record<string, string> = { notebook: 'notebook', bookshelf: 'books', cart: 'drinks', note: 'note' };
     for (const [name, id] of Object.entries(dialogs)) {
         const dialog = root.querySelector<HTMLDialogElement>(`[data-room-dialog="${id}"]`)!;
         root.querySelector(`[data-object="${name}"]`)?.addEventListener('click', () => dialog.showModal());
@@ -393,6 +402,71 @@ export function startRoom(root: HTMLElement) {
     }
 
     startDrinks(root, cfg, say);
+    startFaye(root, cfg, params.get('faye'));
+}
+
+// ---- Faye ----
+// What she does is worked out from Faye's clock alone (date + slot number as the seed), so every visitor
+// sees the same thing at the same moment without a server. ?faye=<action|away> forces one, for testing.
+
+// FNV-1a, mapped to [0, 1).
+function hash01(text: string): number {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0) / 2 ** 32;
+}
+
+// The date and minute of the day where Faye is.
+function fayeClock(timeZone: string, now = new Date()) {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+            .formatToParts(now)
+            .map((p) => [p.type, p.value])
+    );
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, minute: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+export function fayeAction(f: Config['faye'], now = new Date()): string {
+    const { date, minute } = fayeClock(f.timeZone, now);
+    const { mode, until } = f.status;
+    if (mode === 'away' && (!until || date < until)) return 'away';
+    if (mode !== 'home' && mode !== 'away' && hash01(`${date}#away`) < f.schedule.awayChance) return 'away';
+    const slot = Math.floor(minute / f.schedule.slotMinutes);
+    const hour = Math.floor(minute / 60);
+    const span = f.schedule.hours.find((h) => hour >= h.from && hour < h.to);
+    const options = Object.entries(span?.weights ?? {}).filter(([a, w]) => w > 0 && f.actions.includes(a));
+    if (!options.length) return f.actions[0];
+    const total = options.reduce((sum, [, w]) => sum + w, 0);
+    let pick = hash01(`${date}#${slot}`) * total;
+    for (const [action, w] of options) {
+        pick -= w;
+        if (pick < 0) return action;
+    }
+    return options[options.length - 1][0];
+}
+
+function startFaye(root: HTMLElement, cfg: Config, forced: string | null) {
+    const f = cfg.faye;
+    const layers = [...root.querySelectorAll<HTMLElement>('[data-faye]')];
+    const blanket = root.querySelector<HTMLElement>('[data-blanket]');
+    const stage = root.querySelector<HTMLElement>('[data-room-stage]')!;
+    const valid = (a: string | null): a is string => !!a && (a === 'away' || f.actions.includes(a));
+    let current = '';
+    const update = () => {
+        const action = valid(forced) ? forced : fayeAction(f);
+        if (action === current) return;
+        current = action;
+        for (const el of layers) el.classList.toggle('is-here', el.dataset.faye === action);
+        blanket?.classList.toggle('is-gone', action === 'sleep'); // the blanket is over her now
+        root.dataset.faye = action;
+        stage.setAttribute('aria-label', `${f.roomLabel} ${f.labels[action] ?? ''}`.trim());
+    };
+    update();
+    // Check twice a minute; a new slot starts every slotMinutes.
+    setInterval(update, 30_000);
 }
 
 // ---- drinks cart ----
