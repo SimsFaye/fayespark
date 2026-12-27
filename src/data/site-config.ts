@@ -13,8 +13,8 @@ const siteConfig: SiteConfig = {
     subtitle: '感谢家人们参观我的个人主页～',
     description: 'Astro.js and Tailwind CSS theme for blog and portfolio by justgoodui.com',
     image: {
-        src: '/dante-preview.jpg',
-        alt: 'Dante - Astro.js and Tailwind CSS theme'
+        src: '/og.png',
+        alt: "Faye reading in the armchair of her pixel living room at dusk, with the fire lit"
     },
     headerNavLinks: [
         {
