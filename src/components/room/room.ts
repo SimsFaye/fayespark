@@ -3,6 +3,7 @@
 // the drinks cart (brewing, the cup on the side table, its steam or bubbles), and what Faye is doing.
 import type { TimeOfDay, Weather } from '../../data/room/atmosphere';
 import type { music } from '../../data/room/music';
+import { activeSeasons, type SeasonId } from '../../data/room/seasons';
 import type { schedule, status } from '../../data/room/status';
 import { RoomSound } from './sound';
 
@@ -21,12 +22,15 @@ type Config = {
     windowGlow: { color: string; outer: number };
     lanterns: Point[];
     lanternGlow: { color: string; radius: number; opacity: Record<TimeOfDay, number> };
+    candles: Point[];
+    candleGlow: { color: string; radius: number; opacity: Record<TimeOfDay, number> };
+    fireworksPalettes: [string, string, string][];
     photos: Record<string, Picture>;
     souvenirs: Record<string, Picture>;
     weathers: Weather[];
     storageKey: string;
     music: typeof music;
-    drinks: Record<string, { name: string; hot: boolean; top: Point; bottom: Point }>;
+    drinks: Record<string, { name: string; hot: boolean; season?: SeasonId; top: Point; bottom: Point }>;
     drinkKey: string;
     coolMs: number;
     text: {
@@ -229,13 +233,28 @@ export function startRoom(root: HTMLElement) {
     const wg = cfg.windowGlow;
     glowWindow.style.background = `radial-gradient(ellipse at ${wx}px ${wy + 40}px, rgba(${wg.color}, 0.8) 0, rgba(${wg.color}, 0.2) ${wg.outer * 0.6}px, transparent ${wg.outer}px)`;
 
-    // ---- string lights: a warm pool on the wall around each lantern ----
+    // ---- seasonal decorations (?season=winter,newyear / all / none) ----
+    const seasons = activeSeasons(params.get('season'));
+    for (const el of root.querySelectorAll<HTMLElement>('[data-season]')) {
+        el.hidden = !seasons.has(el.dataset.season as SeasonId);
+    }
+
+    // ---- string lights + winter candles: a warm pool on the wall around each flame ----
     const glowLanterns = root.querySelector<HTMLElement>('[data-room-glow="lanterns"]')!;
     const lg = cfg.lanternGlow;
     glowLanterns.style.background = cfg.lanterns
         .map(([x, y]) => `radial-gradient(circle at ${x}px ${y}px, rgba(${lg.color}, 0.5) 0, rgba(${lg.color}, 0.16) ${lg.radius * 0.45}px, transparent ${lg.radius}px)`)
         .join(',');
     glowLanterns.style.opacity = String(lg.opacity[time]);
+
+    const glowCandles = root.querySelector<HTMLElement>('[data-room-glow="candles"]');
+    if (glowCandles && cfg.candles.length) {
+        const cg = cfg.candleGlow;
+        glowCandles.style.background = cfg.candles
+            .map(([x, y]) => `radial-gradient(circle at ${x}px ${y - 2}px, rgba(${cg.color}, 0.48) 0, rgba(${cg.color}, 0.14) ${cg.radius * 0.5}px, transparent ${cg.radius}px)`)
+            .join(',');
+        glowCandles.style.opacity = String(cg.opacity[time]);
+    }
 
     let statusTimer = 0;
     const say = (text: string) => {
@@ -351,12 +370,21 @@ export function startRoom(root: HTMLElement) {
     let raf = 0;
     let last = 0;
 
-    const clip = () => {
-        ctx.beginPath();
-        ctx.moveTo(glass[0][0], glass[0][1]);
-        for (const p of glass.slice(1)) ctx.lineTo(p[0], p[1]);
-        ctx.closePath();
-        ctx.clip();
+    // Bilinear point inside the isometric window glass (u: left->right, v: top->bottom).
+    const glassPoint = (u: number, v: number): [number, number] => {
+        const [tl, tr, br, bl] = glass;
+        const tx = tl[0] + (tr[0] - tl[0]) * u;
+        const ty = tl[1] + (tr[1] - tl[1]) * u;
+        const bx = bl[0] + (br[0] - bl[0]) * u;
+        const by = bl[1] + (br[1] - bl[1]) * u;
+        return [tx + (bx - tx) * v, ty + (by - ty) * v];
+    };
+    const clip = (c: CanvasRenderingContext2D) => {
+        c.beginPath();
+        c.moveTo(glass[0][0], glass[0][1]);
+        for (const p of glass.slice(1)) c.lineTo(p[0], p[1]);
+        c.closePath();
+        c.clip();
     };
     const spawn = (anywhere: boolean): Drop => ({
         x: Math.floor(left + Math.random() * (right - left)),
@@ -367,7 +395,7 @@ export function startRoom(root: HTMLElement) {
     const draw = (t: number) => {
         ctx.clearRect(left - 2, top - 2, right - left + 4, bottom - top + 4);
         ctx.save();
-        clip();
+        clip(ctx);
         if (weather === 'rain') {
             ctx.fillStyle = cfg.colors.rain;
             ctx.globalAlpha = 0.7;
@@ -401,6 +429,199 @@ export function startRoom(root: HTMLElement) {
         raf = requestAnimationFrame(tick);
     }
     startParticles();
+
+    // ---- New Year fireworks (12-24..01-03): self-luminous chrysanthemum bursts behind the window mullions ----
+    const fwCanvas = root.querySelector<HTMLCanvasElement>('[data-room-fireworks]');
+    if (fwCanvas && seasons.has('newyear')) {
+        const fctx = fwCanvas.getContext('2d')!;
+        const fwOpacity = time === 'night' ? 1 : time === 'dusk' ? 0.88 : 0.65;
+        type Palette = [string, string, string];
+        type Ray = { x: number; y: number; vx: number; vy: number; age: number; life: number; pal: Palette; trail: [number, number][] };
+        type Firework =
+            | { kind: 'rocket'; x: number; y: number; vx: number; vy: number; steps: number; age: number; pal: Palette; trail: [number, number][] }
+            | { kind: 'burst'; x: number; y: number; flash: number; rays: Ray[] };
+        let fireworks: Firework[] = [];
+        let fwRaf = 0;
+        let fwLast = 0;
+        let nextLaunch = 0;
+
+        // Clip to the 4 glass panes so emissive fireworks stay behind the wooden window mullions.
+        const panes: [number, number, number, number][] = [
+            [0.01, 0.48, 0.01, 0.405],
+            [0.52, 0.99, 0.01, 0.405],
+            [0.01, 0.48, 0.435, 0.99],
+            [0.52, 0.99, 0.435, 0.99]
+        ];
+        const clipPanes = () => {
+            fctx.beginPath();
+            for (const [u0, u1, v0, v1] of panes) {
+                const p0 = glassPoint(u0, v0);
+                const p1 = glassPoint(u1, v0);
+                const p2 = glassPoint(u1, v1);
+                const p3 = glassPoint(u0, v1);
+                fctx.moveTo(p0[0], p0[1]);
+                fctx.lineTo(p1[0], p1[1]);
+                fctx.lineTo(p2[0], p2[1]);
+                fctx.lineTo(p3[0], p3[1]);
+                fctx.closePath();
+            }
+            fctx.clip();
+        };
+
+        const pickPalette = (): Palette => cfg.fireworksPalettes[Math.floor(Math.random() * cfg.fireworksPalettes.length)];
+        const makeBurst = (x: number, y: number, pal: Palette): Firework => {
+            const innerPal = Math.random() < 0.45 ? pickPalette() : pal;
+            const rays: Ray[] = [];
+            const scale = 0.8 + Math.random() * 0.45;
+            // Outer chrysanthemum petals: dense radial streaks
+            const outerCount = 18 + Math.floor(Math.random() * 7);
+            for (let i = 0; i < outerCount; i++) {
+                const angle = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+                const speed = (0.72 + Math.random() * 0.34) * scale;
+                rays.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    age: 0,
+                    life: 24 + Math.floor(Math.random() * 10),
+                    pal,
+                    trail: []
+                });
+            }
+            // Inner blooming core: shorter, fuller layer
+            const innerCount = 10 + Math.floor(Math.random() * 5);
+            for (let i = 0; i < innerCount; i++) {
+                const angle = ((i + 0.5) / innerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+                const speed = (0.38 + Math.random() * 0.24) * scale;
+                rays.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    age: 0,
+                    life: 18 + Math.floor(Math.random() * 8),
+                    pal: innerPal,
+                    trail: []
+                });
+            }
+            return { kind: 'burst', x, y, flash: 3, rays };
+        };
+        const launchFirework = (): Firework => {
+            const u = 0.15 + Math.random() * 0.7;
+            const [sx, sy] = glassPoint(u + (Math.random() - 0.5) * 0.08, 0.74);
+            const [tx, ty] = glassPoint(u, 0.14 + Math.random() * 0.28);
+            const steps = 14 + Math.floor(Math.random() * 8);
+            return { kind: 'rocket', x: sx, y: sy, vx: (tx - sx) / steps, vy: (ty - sy) / steps, steps, age: 0, pal: pickPalette(), trail: [] };
+        };
+        const drawFireworks = () => {
+            fctx.clearRect(left - 2, top - 2, right - left + 4, bottom - top + 4);
+            fctx.save();
+            clipPanes();
+            for (const fw of fireworks) {
+                if (fw.kind === 'rocket') {
+                    for (let i = 0; i < fw.trail.length; i++) {
+                        const frac = (i + 1) / (fw.trail.length + 1);
+                        fctx.fillStyle = frac > 0.5 ? fw.pal[1] : fw.pal[2];
+                        fctx.globalAlpha = fwOpacity * frac * 0.8;
+                        fctx.fillRect(Math.round(fw.trail[i][0]), Math.round(fw.trail[i][1]), 1, 1);
+                    }
+                    fctx.fillStyle = fw.pal[0];
+                    fctx.globalAlpha = fwOpacity;
+                    fctx.fillRect(Math.round(fw.x), Math.round(fw.y), 1, 1);
+                } else {
+                    if (fw.flash > 0) {
+                        fctx.fillStyle = '#fff8e6';
+                        fctx.globalAlpha = fwOpacity * (fw.flash / 3);
+                        fctx.fillRect(Math.round(fw.x) - 1, Math.round(fw.y), 3, 1);
+                        fctx.fillRect(Math.round(fw.x), Math.round(fw.y) - 1, 1, 3);
+                    }
+                    for (const ray of fw.rays) {
+                        const remain = 1 - ray.age / ray.life;
+                        if (remain <= 0) continue;
+                        // Fading petal streak from deeper tail -> vibrant mid -> bright tip
+                        const len = ray.trail.length;
+                        for (let i = 0; i < len; i++) {
+                            const frac = (i + 1) / (len + 1);
+                            fctx.fillStyle = frac < 0.45 ? ray.pal[2] : ray.pal[1];
+                            fctx.globalAlpha = fwOpacity * remain * frac * 0.9;
+                            fctx.fillRect(Math.round(ray.trail[i][0]), Math.round(ray.trail[i][1]), 1, 1);
+                        }
+                        if (remain < 0.3 && ((ray.age + Math.round(ray.x)) & 1) === 0) continue;
+                        fctx.fillStyle = remain > 0.45 ? ray.pal[0] : ray.pal[1];
+                        fctx.globalAlpha = fwOpacity * Math.min(1, remain * 1.45);
+                        fctx.fillRect(Math.round(ray.x), Math.round(ray.y), 1, 1);
+                    }
+                }
+            }
+            fctx.restore();
+        };
+        const stepBurst = (fw: Extract<Firework, { kind: 'burst' }>) => {
+            if (fw.flash > 0) fw.flash--;
+            for (const ray of fw.rays) {
+                ray.trail.push([ray.x, ray.y]);
+                if (ray.trail.length > 6) ray.trail.shift();
+                ray.x += ray.vx;
+                ray.y += ray.vy;
+                ray.vx *= 0.93;
+                ray.vy = ray.vy * 0.93 + 0.024;
+                ray.age++;
+            }
+            fw.rays = fw.rays.filter((r) => r.age < r.life);
+        };
+        const tickFireworks = (t: number) => {
+            fwRaf = requestAnimationFrame(tickFireworks);
+            if (t - fwLast < 33) return;
+            fwLast = t;
+            if (t >= nextLaunch && fireworks.length < 3) {
+                fireworks.push(launchFirework());
+                // Occasionally launch a companion firework shortly after for a festive cluster
+                const cluster = Math.random() < 0.35 && fireworks.length < 3;
+                nextLaunch = t + (cluster ? 280 + Math.random() * 350 : 1100 + Math.random() * 1400);
+            }
+            const next: Firework[] = [];
+            for (const fw of fireworks) {
+                if (fw.kind === 'rocket') {
+                    fw.trail.push([fw.x, fw.y]);
+                    if (fw.trail.length > 5) fw.trail.shift();
+                    fw.x += fw.vx;
+                    fw.y += fw.vy;
+                    fw.age++;
+                    if (fw.age >= fw.steps) next.push(makeBurst(fw.x, fw.y, fw.pal));
+                    else next.push(fw);
+                } else {
+                    stepBurst(fw);
+                    if (fw.rays.length > 0) next.push(fw);
+                }
+            }
+            fireworks = next;
+            drawFireworks();
+        };
+        const startFireworks = () => {
+            cancelAnimationFrame(fwRaf);
+            fctx.clearRect(0, 0, W, H);
+            fireworks = [];
+            if (reducedMotion.matches) {
+                const [bx1, by1] = glassPoint(0.32, 0.24);
+                const [bx2, by2] = glassPoint(0.7, 0.3);
+                const b1 = makeBurst(bx1, by1, cfg.fireworksPalettes[0]);
+                const b2 = makeBurst(bx2, by2, cfg.fireworksPalettes[1]);
+                if (b1.kind === 'burst' && b2.kind === 'burst') {
+                    for (let i = 0; i < 11; i++) {
+                        stepBurst(b1);
+                        stepBurst(b2);
+                    }
+                    fireworks = [b1, b2];
+                }
+                drawFireworks();
+                return;
+            }
+            nextLaunch = performance.now() + 300;
+            fwRaf = requestAnimationFrame(tickFireworks);
+        };
+        startFireworks();
+        reducedMotion.addEventListener('change', startFireworks);
+    }
 
     // ---- photo wall ----
     // Postcards from trips go up on the wall once their date has come.
@@ -441,7 +662,7 @@ export function startRoom(root: HTMLElement) {
         });
     }
 
-    startDrinks(root, cfg, say);
+    startDrinks(root, cfg, seasons, say);
     startFaye(root, cfg, params.get('faye'));
 }
 
@@ -515,7 +736,7 @@ function startFaye(root: HTMLElement, cfg: Config, forced: string | null) {
 // (sessionStorage). Hot drinks steam for cfg.coolMs, lemonade fizzes.
 type Poured = { id: string; at: number };
 
-function startDrinks(root: HTMLElement, cfg: Config, say: (text: string) => void) {
+function startDrinks(root: HTMLElement, cfg: Config, seasons: Set<SeasonId>, say: (text: string) => void) {
     const dialog = root.querySelector<HTMLDialogElement>('[data-room-dialog="drinks"]')!;
     const cart = root.querySelector<HTMLButtonElement>('[data-object="cart"]');
     const brews = new Map([...root.querySelectorAll<HTMLElement>('[data-brew]')].map((el) => [el.dataset.brew!, el]));
@@ -527,7 +748,8 @@ function startDrinks(root: HTMLElement, cfg: Config, say: (text: string) => void
 
     try {
         const saved = JSON.parse(sessionStorage.getItem(cfg.drinkKey) ?? 'null');
-        if (saved && saved.id in cfg.drinks && typeof saved.at === 'number') poured = saved;
+        const drink = saved && cfg.drinks[saved.id];
+        if (drink && (!drink.season || seasons.has(drink.season)) && typeof saved.at === 'number') poured = saved;
     } catch {
         // Nothing saved, or storage blocked.
     }

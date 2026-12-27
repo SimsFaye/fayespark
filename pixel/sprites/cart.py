@@ -43,6 +43,7 @@ LATTE = ('OAK', 4.6)
 FOAM = ('LINEN', 5.4)
 TEA = ('LEAF', 5.3)
 LEMONADE = ('LANTERN', 5.0)
+MULLED_WINE = ('PINK', 1.7)
 STEAM = palette.pick('LINEN', 6)
 
 # 杯子：r 半径，h 高，saucer 碟子比杯子宽多少
@@ -51,6 +52,7 @@ CUPS = {
     'cup': dict(r=2.6, h=3.0, ramp='LINEN', lv=3.6, handle=True, saucer=1.4),
     'teacup': dict(r=2.2, h=2.6, ramp='SAGE', lv=3.2),
     'glass': dict(r=1.8, h=6.0, glass=True),
+    'mulled': dict(r=2.1, h=4.6, glass=True, handle=True),
 }
 
 # 饮料：杯子、从哪儿倒（推车上的东西）、倒的顺序 [(倒到满杯的几成, 倒出来的颜色, 杯里的颜色)]
@@ -59,6 +61,7 @@ DRINKS = {
     'latte': dict(cup='cup', source='machine', hot=True, pour=[(0.45, COFFEE, COFFEE), (1.0, MILK, LATTE)], foam=True),
     'tea': dict(cup='teacup', source='teapot', hot=True, pour=[(1.0, TEA, TEA)]),
     'lemonade': dict(cup='glass', source='dispenser', hot=False, pour=[(1.0, LEMONADE, LEMONADE)], straw=True),
+    'mulled_wine': dict(cup='mulled', source='mulled', hot=True, pour=[(1.0, MULLED_WINE, MULLED_WINE)], spice=True),
 }
 FULL = 0.8        # 倒到杯子内部深度的多少
 
@@ -67,6 +70,7 @@ SOURCES = {
     'machine': dict(spout=(3.2, -9.0, top + 7.6), cup=(3.2, -9.0, top + 0.8)),
     'teapot': dict(spout=(3.9, 2.0, top + 5.0), cup=(4.4, 2.0, top)),
     'dispenser': dict(spout=(1.8, 11.5, top + 6.8), cup=(1.9, 11.5, top)),
+    'mulled': dict(spout=(4.6, 6.8, top + 7.8), cup=(4.6, 6.8, top)),
 }
 
 
@@ -108,6 +112,16 @@ def cup_parts(drink, cx, cy, z0, fill, prefix, stream_from=None, done=False):
             return 'GLASS', 0, 0, 110
         parts.append(Part(prefix + 'glass', glass, sdf=shell, aabb=((cx - r, cy - r, z0), (cx + r, cy + r, z1)),
                           outline=None, shadow=False))
+        if c.get('handle'):
+            dx, dy = math.sqrt(0.5), -math.sqrt(0.5)
+            a = (cx + dx * (r - 0.1), cy + dy * (r - 0.1), z1 - 0.9)
+            b = (cx + dx * (r + 1.1), cy + dy * (r + 1.1), z1 - 1.1)
+            e = (cx + dx * (r + 1.1), cy + dy * (r + 1.1), z0 + 1.0)
+            f = (cx + dx * (r - 0.1), cy + dy * (r - 0.1), z0 + 0.9)
+            parts.append(Part(prefix + 'handle', lambda hit: ('GLASS', 0, 0, 145),
+                              sdf=lambda p: min(capsule(p, a, b, 0.42), capsule(p, b, e, 0.42), capsule(p, e, f, 0.42)),
+                              aabb=((cx - 1, cy - r - 2.5, z0), (cx + r + 2.5, cy + 1, z1)),
+                              outline=None, shadow=False))
     else:
         ramp, lv = c['ramp'], c['lv']
 
@@ -153,6 +167,17 @@ def cup_parts(drink, cx, cy, z0, fill, prefix, stream_from=None, done=False):
         parts.append(Part(prefix + 'straw', lambda hit: ('ROSE', 3.8 + intensity(hit) * 2, 0),
                           sdf=lambda p: capsule(p, a, b, 0.45),
                           aabb=((cx - 1, cy - 1.5, zin), (cx + 1.5, cy + 1, z1 + 3.1)), outline=(1, 4)))
+    if done and d.get('spice'):
+        # 肉桂棒 + 一片橙子挂在杯口
+        a = (cx - 0.3, cy + 0.3, zin + 1.0)
+        b = (cx + 1.1, cy - 0.9, z1 + 2.2)
+        parts.append(Part(prefix + 'cinnamon', lambda hit: ('WOOD', 2.6 + intensity(hit) * 2.4, 0.3),
+                          sdf=lambda p: capsule(p, a, b, 0.42),
+                          aabb=((cx - 1, cy - 1.5, zin), (cx + 1.6, cy + 1, z1 + 2.7)), outline=(0, 3)))
+        ox, oy, oz = cx - 0.9, cy + 0.9, z1 + 0.2
+        parts.append(Part(prefix + 'orange', lambda hit: ('FIRE', 3.8 + intensity(hit) * 1.4, 0.2),
+                          sdf=lambda p: math.dist(p, (ox, oy, oz)) - 0.85,
+                          aabb=((ox - 1, oy - 1, oz - 1), (ox + 1, oy + 1, oz + 1)), outline=(0, 3)))
     return parts, (cx, cy, surface), (cx, cy, zin)
 
 
@@ -311,6 +336,48 @@ def _lower():
     return parts
 
 
+def _winter_bottle():
+    """冬季推车下层多放一瓶热红酒：深绿玻璃瓶 + 奶油酒标 + 暗红封口。"""
+    cx, cy = 2.6, 12.2
+    profile = [1.8, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.75, 1.4, 0.95, 0.72, 0.72, 0.72, 0.82]
+
+    def mat(hit):
+        z = hit.p[2] - low
+        if 2.4 <= z <= 6.2 and (hit.p[0] > cx - 0.2 or hit.p[1] > cy - 0.2):
+            if 3.6 <= z <= 4.3:
+                return 'PINK', 1.6 + intensity(hit) * 1.6, 0.2  # 酒标中间一条暗红线
+            return 'LINEN', 3.6 + intensity(hit) * 2.4, 0.2
+        if z > 11.2:
+            return 'PINK', 1.2 + intensity(hit) * 2.0, 0.2  # 瓶口酒封
+        return 'LEAF', 0.4 + intensity(hit) * 2.4, 0.3
+
+    return [
+        Part('winter_bottle', mat, sdf=lambda p: lathe_z(p, cx, cy, low, profile),
+             aabb=((cx - 2.1, cy - 2.1, low), (cx + 2.1, cy + 2.1, low + len(profile))), outline=(0, 3)),
+    ]
+
+
+def _pour_bottle(spout):
+    """冲泡热红酒时倾斜在杯口上方倒酒的酒瓶。"""
+    sx, sy, sz = spout
+    neck = (sx, sy, sz + 0.6)
+    shoulder = (sx - 1.8, sy - 1.4, sz + 2.4)
+    base = (sx - 5.2, sy - 4.0, sz + 5.6)
+
+    def mat(hit):
+        if hit.p[2] < sz + 1.4:
+            return 'PINK', 1.4 + intensity(hit) * 1.8, 0.2
+        return 'LEAF', 0.6 + intensity(hit) * 2.4, 0.3
+
+    lo = (min(neck[0], base[0]) - 2.2, min(neck[1], base[1]) - 2.2, sz - 0.5)
+    hi = (max(neck[0], base[0]) + 2.2, max(neck[1], base[1]) + 2.2, base[2] + 2.2)
+    return [
+        Part('brew_bottle', mat,
+             sdf=lambda p: min(capsule(p, neck, shoulder, 0.72), capsule(p, shoulder, base, 1.65)),
+             aabb=(lo, hi), outline=(0, 3)),
+    ]
+
+
 def _top_items():
     return _machine() + _teapot() + _dispenser()
 
@@ -324,6 +391,8 @@ def _brew_frames(drink):
         fill = 0.0 if k == 0 else min(1.0, k / pouring)
         stream = src['spout'] if 0 < k <= pouring else None
         parts, surface, _ = cup_parts(drink, cx, cy, cz, fill, 'brew_', stream_from=stream, done=k == BREW_FRAMES - 1)
+        if drink == 'mulled_wine' and stream:
+            parts = parts + _pour_bottle(stream)
         renders.append(render(_tray('top', TOP_Z) + _top_items() + parts, margin=1, seed=SEED))
         surfaces.append(iso.to_screen(*surface))
     steam = {}
@@ -340,9 +409,16 @@ def _brew_frames(drink):
 
 
 def build():
-    res = render(_frame() + _top_items() + _lower(), margin=2, seed=SEED,
+    base_parts = _frame() + _top_items() + _lower()
+    res = render(base_parts, margin=2, seed=SEED,
                  floor_shadow=dict(alpha=110, ao=5.0, ao_strength=0.8, cast=0.4, pad=5))
     out = [Sprite('cart', res.img, res.anchor), Sprite('cart_shadow', res.shadow, res.anchor, layer='shadow')]
+
+    # 冬季酒瓶：借用完整推车做遮挡与投影，裁出酒瓶本身并标上 season='winter'
+    bottle_res = render(base_parts + _winter_bottle(), margin=2, seed=SEED)
+    bottle_frames, bottle_anchor = cutout([bottle_res], 'winter_bottle')
+    out.append(Sprite('cart_winter_bottle', bottle_frames[0], bottle_anchor, z_bias=1, meta={'season': 'winter'}))
+
     for drink in DRINKS:
         frames, anchor = _brew_frames(drink)
         out.append(Sprite(f'brew_{drink}', sheet(frames), anchor, frames=len(frames), frame_ms=BREW_MS, z_bias=1,

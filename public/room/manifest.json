@@ -299,6 +299,64 @@
       "frameMs": 110,
       "file": "sprites/fire.png"
     },
+    "mantel_winter": {
+      "module": "season_winter",
+      "width": 68,
+      "height": 81,
+      "x": 351,
+      "y": 94,
+      "z": 262,
+      "pos": [
+        80,
+        0
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/mantel_winter.png",
+      "season": "winter"
+    },
+    "mantel_candles_flame": {
+      "module": "season_winter",
+      "width": 52,
+      "height": 37,
+      "x": 360,
+      "y": 126,
+      "z": 5011,
+      "pos": [
+        80,
+        0
+      ],
+      "layer": "emissive",
+      "frames": 3,
+      "frameMs": 260,
+      "file": "sprites/mantel_candles_flame.png",
+      "season": "winter",
+      "points": {
+        "candles": [
+          [
+            364.1,
+            138.05
+          ],
+          [
+            370.4,
+            133.2
+          ],
+          [
+            372.6,
+            140.10000000000002
+          ],
+          [
+            404.6,
+            152.5
+          ],
+          [
+            407.0,
+            159.1
+          ]
+        ]
+      }
+    },
     "photowall": {
       "module": "photowall",
       "width": 89,
@@ -624,6 +682,23 @@
       "file": "sprites/brew_lemonade.png",
       "brew": "lemonade"
     },
+    "brew_mulled_wine": {
+      "module": "cart",
+      "width": 9,
+      "height": 22,
+      "x": 374,
+      "y": 249,
+      "z": 589,
+      "pos": [
+        152,
+        92
+      ],
+      "layer": "object",
+      "frames": 8,
+      "frameMs": 200,
+      "file": "sprites/brew_mulled_wine.png",
+      "brew": "mulled_wine"
+    },
     "brew_tea": {
       "module": "cart",
       "width": 7,
@@ -640,6 +715,23 @@
       "frameMs": 200,
       "file": "sprites/brew_tea.png",
       "brew": "tea"
+    },
+    "cart_winter_bottle": {
+      "module": "cart",
+      "width": 3,
+      "height": 15,
+      "x": 368,
+      "y": 284,
+      "z": 589,
+      "pos": [
+        152,
+        92
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/cart_winter_bottle.png",
+      "season": "winter"
     },
     "cup_coffee": {
       "module": "cups",
@@ -727,6 +819,38 @@
           [
             305.0,
             231.04
+          ]
+        ],
+        "bottom": [
+          [
+            305.0,
+            235.2
+          ]
+        ]
+      }
+    },
+    "cup_mulled_wine": {
+      "module": "cups",
+      "width": 8,
+      "height": 8,
+      "x": 302,
+      "y": 229,
+      "z": 466,
+      "pos": [
+        82,
+        100
+      ],
+      "layer": "object",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/cup_mulled_wine.png",
+      "cup": "mulled_wine",
+      "hot": true,
+      "points": {
+        "top": [
+          [
+            305.0,
+            232.16
           ]
         ],
         "bottom": [

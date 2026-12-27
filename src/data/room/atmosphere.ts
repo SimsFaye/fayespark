@@ -29,6 +29,21 @@ export const lanternGlow = {
     radius: 36,
     opacity: { day: 0.3, dusk: 0.7, night: 1 } as Record<TimeOfDay, number>
 };
+// Soft warm pool around the winter mantelpiece candles.
+export const candleGlow = {
+    color: '255, 196, 112',
+    radius: 18,
+    opacity: { day: 0.2, dusk: 0.55, night: 0.85 } as Record<TimeOfDay, number>
+};
+// [tip, mid, tail] palettes for blooming pixel fireworks (bright white-tinted tip -> vibrant mid -> deep tail).
+export const fireworksPalettes: [string, string, string][] = [
+    ['#fff8e6', '#fdd77a', '#d14f1a'], // gold & crimson chrysanthemum
+    ['#fff4f2', '#f4b8b6', '#b45a63'], // rose-pink blossom
+    ['#f4fbff', '#9bbdd3', '#4e73a8'], // ice-blue & silver
+    ['#f4fff6', '#86b56e', '#2f6b58'], // mint-emerald burst
+    ['#fff6e6', '#f9ae3e', '#9a2e12'], // warm amber-red
+    ['#fdf2ff', '#d8a6e8', '#7d4f9c']  // lilac-violet spark
+];
 export const windowGlow = { color: '214, 232, 245', outer: 120 };
 
 export const storageKey = 'fayespark.room.weather';

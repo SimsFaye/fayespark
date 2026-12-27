@@ -36,6 +36,7 @@ LAYOUT = {
     'armchair': (32, 90),
     'table': (82, 100),
     'fireplace': (80, 0),
+    'season_winter': (80, 0),
     'photowall': (0, 0),
     'bookshelf': (8, 144),
     'cart': (152, 92),
@@ -109,6 +110,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('names', nargs='*', help='only build these sprite scripts')
     ap.add_argument('--faye', default=SAMPLE_FAYE, help='which of her actions goes in the sample (or "away")')
+    ap.add_argument('--season', default='', help='comma-separated seasonal layers to include in sample (e.g. "winter")')
     ap.add_argument('--preview', action='store_true', help=f'also write {PREVIEW_SCALE}x previews to pixel/out/')
     args = ap.parse_args()
 
@@ -159,11 +161,14 @@ def main():
             png.unlink()
 
     if len(names) == len(LAYOUT):
+        active_seasons = {s.strip() for s in args.season.split(',') if s.strip()}
         sample = Image(*CANVAS)
         for name in sorted(built, key=lambda k: sprites[k]['z']):
             entry = sprites[name]
             if 'brew' in entry or 'cup' in entry:
                 continue  # 平时隐藏，泡了饮料才出现
+            if 'season' in entry and entry['season'] not in active_seasons:
+                continue  # 季节装饰默认不放进常规样板，可用 --season winter 预览
             if 'faye' in entry and entry['faye'] != args.faye:
                 continue  # 同一时间只做一个动作（不在家时只有便签）
             if entry.get('hideWhen') == args.faye:
