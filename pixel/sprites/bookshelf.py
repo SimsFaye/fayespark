@@ -1,25 +1,28 @@
-"""照片墙下面的矮书架，上面放一台唱机。
+"""照片墙下面的矮书架，左端放一台唱机，右端放一盏复古煤油灯。
 
 两层开放式木书架靠左墙放，开口朝 +x（屏幕右下）：
 - 上层：书，书脊颜色来自 src/data/room/books.json，不够的用填充书补满，整层按颜色排；
 - 下层：靠窗一侧立着一排黑胶唱片套，另一侧是一摞平放的书和几本立着的书；
-- 顶上：唱机（靠窗一侧）和两本平放的书。
+- 顶上：左侧放唱机，右侧（靠近沙发）放一盏复古煤油灯，照亮沙发看书的范围。
 
 本地坐标：原点在书架底面中心，x 是进深（0 贴墙），y 沿墙，z 向上。
 
 输出的层：
 - bookshelf（+ 地面投影）：书架和书，点了打开书单
 - turntable：唱机，sprite sheet 第 0 帧是停着（唱臂抬起），第 1 帧起是唱片在转、唱针落下
+- lamp_base：煤油灯造型的黄铜油壶底座、调光旋钮和玻璃防风灯罩
+- lamp_bulb：灯罩内常亮的暖光钨丝电灯泡（emissive 层，夜里自发光），附带 lamp 光源点
 """
 
 import json
 import math
 from pathlib import Path
 
+from lib import iso, palette
 from lib.render import Part, render
 from lib.shade import intensity
-from lib.shape import box, capsule, hash01, round_box
-from lib.sprite import Sprite, cutout, sheet
+from lib.shape import box, capsule, hash01, lathe_z, round_box
+from lib.sprite import Sprite, cutout, paint, sheet
 
 HERE = Path(__file__).resolve().parent.parent
 BOOKS = HERE.parent / 'src' / 'data' / 'room' / 'books.json'
@@ -43,16 +46,23 @@ SPINE_RAMPS = ['ROSE', 'BRICK', 'CLAY', 'OAK', 'LINEN', 'FLUFF', 'SAGE', 'LEAF',
 SPINE_LEVEL = {'LINEN': 1.2, 'FLUFF': 1.0, 'SKY_NIGHT': 1.2, 'GRAY': 0.6}   # 浅色和深色的书单独调亮度
 RECORD_RAMPS = ['SOOT', 'ROSE', 'LINEN', 'SAGE', 'SOOT', 'CLAY', 'GRAY', 'SKY_DUSK', 'SOOT']
 
-# 唱机（在书架顶上，坐标同书架）
-TT = dict(x=(2, 15), y=(-23, -5), h=3.5)     # 底座
-PLATTER = (8.0, -14.5, 6.2)                    # 转盘中心 x, y，半径
+# 唱机（在书架顶上左侧，坐标同书架；观众看左墙时 y 越大越靠左）
+TT = dict(x=(2, 15), y=(5, 23), h=3.5)         # 底座
+PLATTER = (8.0, 13.5, 6.2)                     # 转盘中心 x, y，半径
 RECORD_R = 5.8
 LABEL_R = 2.4
-PIVOT = (12.8, -7.0)                           # 唱臂转轴
-ARM_REST = (4.2, -6.4)                         # 抬起时唱头搁在底座边上
-ARM_PLAY = (6.6, -11.0)                        # 落下时唱头在唱片上
+PIVOT = (12.8, 21.0)                           # 唱臂转轴
+ARM_REST = (4.2, 21.6)                         # 抬起时唱头搁在底座边上
+ARM_PLAY = (6.6, 17.0)                         # 落下时唱头在唱片上
 SPIN_FRAMES = 8
 SPIN_MS = 110
+
+# 复古煤油灯造型电灯（在书架顶上最右侧，靠近沙发）
+LAMP_CX, LAMP_CY = 8.4, -15.5
+# 底座 + 鼓腹油壶 + 灯头托座（z = top_z .. top_z + 10）
+LAMP_FOUNT_PROFILE = [3.9, 3.5, 2.3, 2.2, 3.4, 4.4, 4.5, 4.1, 3.1, 2.3, 2.6]
+# 玻璃防风灯罩（经典梨形鼓腹 + 细长烟囱颈，z = top_z + 10 .. top_z + 23）
+LAMP_CHIMNEY_PROFILE = [2.4, 3.2, 4.0, 4.3, 4.1, 3.5, 2.8, 2.4, 2.2, 2.2, 2.2, 2.3, 2.4, 2.5]
 
 y0, y1 = -W / 2, W / 2
 top_z = H
@@ -161,11 +171,6 @@ def _books():
         height = 12 + int(hash01(k, 7, 0, SEED) * 4)
         parts.append(_book_part(f'low{k}', (BACK, yy, z), (BACK + 10, yy + thick - 0.15, z + height), ramp, 300 + k))
         yy += thick
-    # 顶上两本平放的书（另一侧，避开唱机）
-    zz = top_z
-    for k, (ramp, th) in enumerate((('CLAY', 2.5), ('LINEN', 2))):
-        parts.append(_book_part(f'top{k}', (3 + k, 6 + k * 1.5, zz), (13 + k * 0.5, 17 + k, zz + th), ramp, 400 + k))
-        zz += th
     return parts
 
 
@@ -270,6 +275,113 @@ def _turntable(phase, playing):
     return parts + [_board('top', (0, y0, H - T), (D, y1, H))]
 
 
+# ---- 复古煤油灯 ----
+
+def _lamp_brass(h):
+    z = h.p[2] - top_z
+    lv = 1.6 + intensity(h) * 4.6
+    # 灯头铜环和底座边沿略亮，像抛光黄铜
+    if z > 8.5 or z < 1.5:
+        lv += 0.5
+    return 'OAK', lv, 0.3
+
+
+def _lamp_fount(h):
+    """油壶主体：温润复古深铜/釉色，中间一圈暖亮反光。"""
+    z = h.p[2] - top_z
+    if z < 2.5 or z > 8.2:
+        return _lamp_brass(h)
+    lv = 1.2 + intensity(h) * 4.4
+    return 'CLAY', lv, 0.35
+
+
+def _lamp_glass(h):
+    """半透明玻璃防风灯罩，左侧受光弧面带一点反光高光。"""
+    z = h.p[2] - (top_z + 10.0)
+    # 顶部玻璃口沿和鼓腹高光更明显
+    if z > 12.2:
+        return 'GLASS', 0, 0, 145
+    if intensity(h) > 0.62:
+        return 'GLASS', 0, 0, 140
+    return 'GLASS', 0, 0, 82
+
+
+def _lamp():
+    cx, cy = LAMP_CX, LAMP_CY
+    z_fount = top_z
+    z_chimney = top_z + len(LAMP_FOUNT_PROFILE) - 1
+    z_top = z_chimney + len(LAMP_CHIMNEY_PROFILE) - 1
+
+    # 调芯小旋钮（灯头右侧伸出）
+    kx, ky, kz = cx + 2.6, cy - 2.0, z_chimney - 0.8
+    # 左侧复古指环提手
+    hx, hy = cx - 3.6, cy + 2.8
+
+    def sdf_handle(p):
+        return min(
+            capsule(p, (cx - 2.5, cy + 2.0, z_fount + 7.2), (hx, hy, z_fount + 6.4), 0.55),
+            capsule(p, (hx, hy, z_fount + 6.4), (hx, hy, z_fount + 4.0), 0.55),
+            capsule(p, (hx, hy, z_fount + 4.0), (cx - 2.5, cy + 2.0, z_fount + 3.4), 0.55),
+        )
+
+    def sdf_chimney(p):
+        outer = lathe_z(p, cx, cy, z_chimney, LAMP_CHIMNEY_PROFILE)
+        inner_prof = [max(0.4, r - 0.55) for r in LAMP_CHIMNEY_PROFILE]
+        inner = lathe_z(p, cx, cy, z_chimney - 0.5, inner_prof + [inner_prof[-1]])
+        return max(outer, -inner)
+
+    parts = [
+        Part('lamp_fount', _lamp_fount, sdf=lambda p: lathe_z(p, cx, cy, z_fount, LAMP_FOUNT_PROFILE),
+             aabb=((cx - 5.0, cy - 5.0, z_fount), (cx + 5.0, cy + 5.0, z_chimney + 0.5)), outline=(0, 3)),
+        Part('lamp_handle', _lamp_brass, sdf=sdf_handle,
+             aabb=((hx - 1.0, cy + 1.0, z_fount + 2.8), (cx - 1.5, hy + 1.0, z_fount + 8.0)), outline=(0, 3)),
+        Part('lamp_knob', _lamp_brass,
+             sdf=lambda p: min(
+                 capsule(p, (cx + 1.4, cy - 1.0, kz), (kx, ky, kz), 0.4),
+                 math.hypot(p[0] - kx, p[1] - ky, p[2] - kz) - 0.9,
+             ),
+             aabb=((cx + 1.0, ky - 1.2, kz - 1.2), (kx + 1.2, cy, kz + 1.2)), outline=(0, 2)),
+        Part('lamp_wick', lambda h: ('SOOT', 1.4, 0.0),
+             sdf=lambda p: _cyl(p, cx, cy, z_chimney - 0.2, z_chimney + 1.5, 0.7),
+             aabb=((cx - 1.0, cy - 1.0, z_chimney - 0.2), (cx + 1.0, cy + 1.0, z_chimney + 1.6)), outline=None),
+        Part('lamp_chimney', _lamp_glass, sdf=sdf_chimney,
+             aabb=((cx - 4.8, cy - 4.8, z_chimney), (cx + 4.8, cy + 4.8, z_top + 0.5)),
+             outline=(0, 2), shadow=False),
+    ]
+    return parts + [_board('top', (0, y0, H - T), (D, y1, H))]
+
+
+def _lamp_bulb():
+    """煤油灯罩内常亮的暖色钨丝电灯泡（1 帧 emissive，像素干脆不氤氲）。"""
+    z_socket = top_z + len(LAMP_FOUNT_PROFILE) - 1 + 1.4
+    tu, tv = iso.to_screen(LAMP_CX, LAMP_CY, z_socket)
+    cu, cv = round(tu), round(tv)
+    umin, umax = cu - 3, cu + 4
+    vmin, vmax = cv - 6, cv + 2
+    w, h = umax - umin, vmax - vmin
+
+    filament = palette.pick('LANTERN', 6) + (255,)   # 亮白暖灯丝 (#fff8e6)
+    bulb = palette.pick('FIRE', 5) + (255,)          # 暖黄灯泡玻璃 (#fdd77a)
+    rim = palette.pick('LANTERN', 4) + (235,)        # 灯泡暖边 (#fbd08a)
+    socket = palette.pick('OAK', 3) + (255,)         # 黄铜灯座螺口
+
+    pxmap = {
+        (cu, cv): socket,
+        (cu - 1, cv - 1): rim,
+        (cu, cv - 1): bulb,
+        (cu + 1, cv - 1): rim,
+        (cu - 1, cv - 2): bulb,
+        (cu, cv - 2): filament,
+        (cu + 1, cv - 2): bulb,
+        (cu - 1, cv - 3): rim,
+        (cu, cv - 3): filament,
+        (cu + 1, cv - 3): rim,
+        (cu, cv - 4): bulb,
+    }
+    img = paint(umin, vmin, w, h, lambda u, v, i, j, m=pxmap: m.get((math.floor(u), math.floor(v))))
+    return img, (-umin, -vmin), (tu, tv - 2.0)
+
+
 def build():
     res = render(_shelf() + _books(), margin=2, seed=SEED,
                  floor_shadow=dict(alpha=110, ao=6.0, ao_strength=0.85, cast=0.4, pad=5))
@@ -281,4 +393,12 @@ def build():
     frames, anchor = cutout(renders, 'tt_')
     out.append(Sprite('turntable', sheet(frames), anchor, frames=len(frames), frame_ms=SPIN_MS, z_bias=1,
                       meta={'player': True}))
+
+    lamp_res = render(_lamp(), margin=2, seed=SEED)
+    (lamp_img,), lamp_anchor = cutout([lamp_res], 'lamp_')
+    out.append(Sprite('lamp_base', lamp_img, lamp_anchor, z_bias=1))
+
+    bulb_img, bulb_anchor, lamp_pt = _lamp_bulb()
+    out.append(Sprite('lamp_bulb', bulb_img, bulb_anchor, layer='emissive', z_bias=2,
+                      meta={'points': {'lamp': [lamp_pt]}}))
     return out

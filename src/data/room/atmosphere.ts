@@ -29,6 +29,15 @@ export const lanternGlow = {
     radius: 36,
     opacity: { day: 0.3, dusk: 0.7, night: 1 } as Record<TimeOfDay, number>
 };
+// Steady warm electric reading light cast by the kerosene-style lamp across the armchair.
+export const lampGlow = {
+    color: '255, 194, 110',
+    haloRadius: 20,
+    poolRx: 108,
+    poolRy: 80,
+    poolOffset: [34, 14] as [number, number],
+    opacity: { day: 0.12, dusk: 0.55, night: 0.95 } as Record<TimeOfDay, number>
+};
 // Soft warm pool around the winter mantelpiece candles.
 export const candleGlow = {
     color: '255, 196, 112',

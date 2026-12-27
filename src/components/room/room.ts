@@ -22,6 +22,8 @@ type Config = {
     windowGlow: { color: string; outer: number };
     lanterns: Point[];
     lanternGlow: { color: string; radius: number; opacity: Record<TimeOfDay, number> };
+    lamp: Point | null;
+    lampGlow: { color: string; haloRadius: number; poolRx: number; poolRy: number; poolOffset: [number, number]; opacity: Record<TimeOfDay, number> };
     candles: Point[];
     candleGlow: { color: string; radius: number; opacity: Record<TimeOfDay, number> };
     fireworksPalettes: [string, string, string][];
@@ -246,6 +248,18 @@ export function startRoom(root: HTMLElement) {
         .map(([x, y]) => `radial-gradient(circle at ${x}px ${y}px, rgba(${lg.color}, 0.5) 0, rgba(${lg.color}, 0.16) ${lg.radius * 0.45}px, transparent ${lg.radius}px)`)
         .join(',');
     glowLanterns.style.opacity = String(lg.opacity[time]);
+
+    const glowLamp = root.querySelector<HTMLElement>('[data-room-glow="lamp"]');
+    if (glowLamp && cfg.lamp) {
+        const [lx, ly] = cfg.lamp;
+        const tlg = cfg.lampGlow;
+        const [ox, oy] = tlg.poolOffset;
+        glowLamp.style.background = [
+            `radial-gradient(circle at ${lx}px ${ly}px, rgba(${tlg.color}, 0.36) 0, transparent ${tlg.haloRadius}px)`,
+            `radial-gradient(ellipse ${tlg.poolRx}px ${tlg.poolRy}px at ${lx + ox}px ${ly + oy}px, rgba(${tlg.color}, 0.44) 0, rgba(${tlg.color}, 0.32) 40%, rgba(${tlg.color}, 0.12) 72%, transparent 100%)`
+        ].join(',');
+        glowLamp.style.opacity = String(tlg.opacity[time]);
+    }
 
     const glowCandles = root.querySelector<HTMLElement>('[data-room-glow="candles"]');
     if (glowCandles && cfg.candles.length) {
