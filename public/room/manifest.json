@@ -315,92 +315,7 @@
       "frameMs": 0,
       "file": "sprites/photowall.png"
     },
-    "photo_sample-beach": {
-      "module": "photowall",
-      "width": 14,
-      "height": 25,
-      "x": 217,
-      "y": 142,
-      "z": 13,
-      "pos": [
-        0,
-        0
-      ],
-      "layer": "wall",
-      "frames": 1,
-      "frameMs": 0,
-      "file": "sprites/photo_sample-beach.png",
-      "photo": "sample-beach"
-    },
-    "photo_sample-field": {
-      "module": "photowall",
-      "width": 14,
-      "height": 24,
-      "x": 228,
-      "y": 97,
-      "z": 13,
-      "pos": [
-        0,
-        0
-      ],
-      "layer": "wall",
-      "frames": 1,
-      "frameMs": 0,
-      "file": "sprites/photo_sample-field.png",
-      "photo": "sample-field"
-    },
-    "photo_sample-flowers": {
-      "module": "photowall",
-      "width": 14,
-      "height": 24,
-      "x": 184,
-      "y": 93,
-      "z": 13,
-      "pos": [
-        0,
-        0
-      ],
-      "layer": "wall",
-      "frames": 1,
-      "frameMs": 0,
-      "file": "sprites/photo_sample-flowers.png",
-      "photo": "sample-flowers"
-    },
-    "photo_sample-forest": {
-      "module": "photowall",
-      "width": 14,
-      "height": 24,
-      "x": 218,
-      "y": 63,
-      "z": 13,
-      "pos": [
-        0,
-        0
-      ],
-      "layer": "wall",
-      "frames": 1,
-      "frameMs": 0,
-      "file": "sprites/photo_sample-forest.png",
-      "photo": "sample-forest"
-    },
-    "photo_sample-mountains": {
-      "module": "photowall",
-      "width": 14,
-      "height": 25,
-      "x": 183,
-      "y": 145,
-      "z": 13,
-      "pos": [
-        0,
-        0
-      ],
-      "layer": "wall",
-      "frames": 1,
-      "frameMs": 0,
-      "file": "sprites/photo_sample-mountains.png",
-      "photo": "sample-mountains"
-    },
-    "photo_sample-sea": {
+    "photo_atami": {
       "module": "photowall",
       "width": 14,
       "height": 25,
@@ -414,15 +329,15 @@
       "layer": "wall",
       "frames": 1,
       "frameMs": 0,
-      "file": "sprites/photo_sample-sea.png",
-      "photo": "sample-sea"
+      "file": "sprites/photo_atami.png",
+      "photo": "atami"
     },
-    "photo_sample-snow": {
+    "photo_graduation": {
       "module": "photowall",
       "width": 14,
       "height": 25,
-      "x": 173,
-      "y": 112,
+      "x": 183,
+      "y": 145,
       "z": 13,
       "pos": [
         0,
@@ -431,10 +346,27 @@
       "layer": "wall",
       "frames": 1,
       "frameMs": 0,
-      "file": "sprites/photo_sample-snow.png",
-      "photo": "sample-snow"
+      "file": "sprites/photo_graduation.png",
+      "photo": "graduation"
     },
-    "photo_sample-town": {
+    "photo_guilin-yulong-river": {
+      "module": "photowall",
+      "width": 14,
+      "height": 24,
+      "x": 218,
+      "y": 63,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_guilin-yulong-river.png",
+      "photo": "guilin-yulong-river"
+    },
+    "photo_hakuba": {
       "module": "photowall",
       "width": 14,
       "height": 25,
@@ -448,8 +380,25 @@
       "layer": "wall",
       "frames": 1,
       "frameMs": 0,
-      "file": "sprites/photo_sample-town.png",
-      "photo": "sample-town"
+      "file": "sprites/photo_hakuba.png",
+      "photo": "hakuba"
+    },
+    "photo_sea-paradise": {
+      "module": "photowall",
+      "width": 14,
+      "height": 24,
+      "x": 228,
+      "y": 97,
+      "z": 13,
+      "pos": [
+        0,
+        0
+      ],
+      "layer": "wall",
+      "frames": 1,
+      "frameMs": 0,
+      "file": "sprites/photo_sea-paradise.png",
+      "photo": "sea-paradise"
     },
     "album": {
       "module": "photowall",

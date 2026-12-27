@@ -10,12 +10,9 @@
 export type Photo = { caption?: string; date?: string; original?: string };
 
 export const photos: Record<string, Photo> = {
-    'sample-sea': { caption: 'The sea, just after sunset.' },
-    'sample-mountains': { caption: 'Snow on the far peaks.' },
-    'sample-forest': { caption: 'A walk in the woods.' },
-    'sample-town': { caption: 'Lights coming on in town.' },
-    'sample-field': { caption: 'Fields on the way home.' },
-    'sample-snow': { caption: 'First snow.' },
-    'sample-beach': { caption: 'Sand, sea and nobody else.' },
-    'sample-flowers': { caption: 'Pink flowers by the road.' }
+    'guilin-yulong-river': { caption: 'Yulong River, Guilin.' },
+    atami: { caption: 'Cherry blossoms in Atami.' },
+    graduation: { caption: 'Me at my graduate school graduation.' },
+    hakuba: { caption: 'Snowboarding in Hakuba.' },
+    'sea-paradise': { caption: 'Clownfish at Sea Paradise.' }
 };
