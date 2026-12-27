@@ -24,3 +24,14 @@ social/
 - `?scale=2` 截全景，`?scale=4` 截局部，都是整数倍，像素不会糊。
 - `?time=day|dusk|night`、`?weather=clear|rain|snow` 切换时间和天气。
 - 小红书用 3:4 竖图（这里是 1500×2000 或 1200×1600），截之前隐藏右上角的声音按钮和底部提示文字。
+- `?faye=stand|read|warm|sleep|away` 固定小人的动作。
+
+## 录动图
+
+`20261227_小人入住` 的 GIF 和视频是用 playwright-core 驱动本机 Chrome 打开线上网站逐帧截图，再用 ffmpeg 合成的：
+
+- 用 `page.clock` 接管页面时钟，每 50 毫秒推进一次，同时把 `document.getAnimations()` 全部暂停并设到同一时刻，这样雨、火和小人的帧都对得上，不会因为截图慢而跳帧。
+- 录的长度取动作的一个完整循环（帧数 × 帧时长，见 `public/room/manifest.json`），GIF 首尾能接上。
+- GIF 用 `?scale=2` 截，裁成 736×720 的方形；视频用 `?scale=3` 截，裁成 1104×1080。都是整数倍，像素不会糊。
+- GIF 调色板用 `paletteuse=dither=none`，和抖动版看不出差别，文件更小。
+- 视频的声音是网站自己的合成代码离线渲染的：用 esbuild 把 `RoomSound`（八音盒华尔兹）和 `ambience.ts` 的 `fire` 打包，在 Chrome 里交给 `OfflineAudioContext` 渲染出 WAV，音量配比和网站一致（音量 0.6）。再整体拉到 −16 LUFS，首尾淡入淡出，混进 MP4。
