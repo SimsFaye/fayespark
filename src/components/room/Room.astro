@@ -34,6 +34,7 @@ type Entry = {
     faye?: string;
     hideWhen?: string;
     season?: string;
+    seasonOff?: string;
 };
 type Book = { title: string; author?: string; note?: string; link?: string };
 type Souvenir = { id: string; date: string; title: string; note?: string };
@@ -53,6 +54,8 @@ const books = bookList as Book[];
 const souvenirs = new Map((souvenirList as Souvenir[]).map((s) => [s.id, s]));
 // Only drinks that pixel/sprites/cart.py has drawn (a cup and brewing frames) go on the menu.
 const menu = drinks.filter((d) => sprites.some((s) => s.cup === d.id) && sprites.some((s) => s.brew === d.id));
+// Seasonal things carry data-season (shown only then) or data-season-off (hidden then); room.ts toggles them.
+const seasonal = (s: Entry) => ({ 'data-season': s.season, 'data-season-off': s.seasonOff, hidden: !!s.season });
 const labels: Record<string, string> = {
     notebook: ui.notebook.label,
     bookshelf: ui.books.label,
@@ -101,7 +104,7 @@ const config = {
     drinks: Object.fromEntries(
         menu.map((d) => {
             const cup = sprites.find((s) => s.cup === d.id)!;
-            return [d.id, { name: d.name, hot: !!cup.hot, season: d.season, top: cup.points!.top[0], bottom: cup.points!.bottom[0] }];
+            return [d.id, { name: d.name, hot: !!cup.hot, season: d.season }];
         })
     ),
     drinkKey,
@@ -150,7 +153,7 @@ const config = {
                         // Only one of these shows at a time: what Faye is doing now, or her note when she is out (room.ts).
                         if (s.faye === 'away') {
                             return (
-                                <button type="button" class="room-object room-faye" data-faye={s.faye} data-object="note" aria-label={ui.note.label} style={box(s)}>
+                                <button type="button" class="room-object room-faye" data-faye={s.faye} data-object="note" {...seasonal(s)} aria-label={ui.note.label} style={box(s)}>
                                     <img src={`/room/${s.file}`} alt="" draggable="false" width={s.width} height={s.height} />
                                 </button>
                             );
@@ -178,7 +181,22 @@ const config = {
                         );
                     }
                     if (s.cup) {
-                        return <img class="room-sprite" src={`/room/${s.file}`} alt="" draggable="false" data-cup={s.cup} hidden style={box(s)} />;
+                        // Where the steam and bubbles start: the cup on the side table, or on the kotatsu in winter.
+                        return (
+                            <img
+                                class="room-sprite"
+                                src={`/room/${s.file}`}
+                                alt=""
+                                draggable="false"
+                                data-cup={s.cup}
+                                data-season={s.season}
+                                data-season-off={s.seasonOff}
+                                data-top={s.points!.top[0].join(',')}
+                                data-bottom={s.points!.bottom[0].join(',')}
+                                hidden
+                                style={box(s)}
+                            />
+                        );
                     }
                     if (s.files) {
                         return Object.entries(s.files).map(([variant, file], i) => (
@@ -223,7 +241,7 @@ const config = {
                     }
                     if (kind) {
                         return (
-                            <button type="button" class="room-object" data-object={kind} aria-label={labels[kind]} style={box(s)}>
+                            <button type="button" class="room-object" data-object={kind} {...seasonal(s)} aria-label={labels[kind]} style={box(s)}>
                                 <img src={`/room/${s.file}`} alt="" draggable="false" width={s.width} height={s.height} />
                             </button>
                         );
@@ -236,8 +254,7 @@ const config = {
                             draggable="false"
                             data-sprite={s.name}
                             data-hide-when={s.hideWhen}
-                            data-season={s.season}
-                            hidden={!!s.season}
+                            {...seasonal(s)}
                             style={box(s)}
                         />
                     );

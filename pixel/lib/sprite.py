@@ -35,7 +35,9 @@ def from_result(name, res, layer='object', z_bias=0, **kw):
     """render() 的结果拆成物件本身和地面投影两层。"""
     out = [Sprite(name, res.img, res.anchor, layer=layer, z_bias=z_bias, **kw)]
     if res.shadow is not None:
-        out.append(Sprite(f'{name}_shadow', res.shadow, res.anchor, layer='shadow'))
+        # 季节性的物件，投影跟着一起出现或藏起来
+        meta = {k: v for k, v in (kw.get('meta') or {}).items() if k in ('season', 'seasonOff')}
+        out.append(Sprite(f'{name}_shadow', res.shadow, res.anchor, layer='shadow', meta=meta))
     return out
 
 

@@ -9,8 +9,8 @@ from lib.shape import noise3
 from lib.sprite import from_result
 
 # ---- 可调参数 ----
-HALF_L = 42       # 半长（沿 x）
-HALF_W = 34       # 半宽（沿 y）
+HALF_L = 48       # 半长（沿 x）
+HALF_W = 39       # 半宽（沿 y）
 THICK = 1
 FRINGE = 3        # 流苏长度
 SEED = 41
@@ -31,7 +31,7 @@ def rug(h):
         return 'LINEN', lv + 0.6, 0.6
     if e < 6.5:
         return 'ROSE', lv - 1.0, 0.6
-    m = abs(x) / 26 + abs(y) / 20
+    m = abs(x) / 30 + abs(y) / 23   # 中间菱形，和地毯一起按比例放大
     if m < 0.14:
         return 'SAGE', lv - 0.2, 0.6
     if m < 0.45:

@@ -91,6 +91,10 @@ python3 pixel/build.py photowall       # 重新排照片墙
 - 菜单文字写在 `src/data/room/drinks.ts`，id 和 `DRINKS` 对应；`DRINKS` 里没有的饮料不会出现在菜单里。
 - 茶几上那杯的热气和柠檬水的气泡是前端粒子，位置来自 manifest 里 `cup_<id>` 的 `points`（`top` 液面中心，`bottom` 液体底部）。
 
+## 冬季被炉
+
+`sprites/kotatsu.py` 输出冬季的被炉（红被子、奶油雪花、墨绿条纹下摆）和桌面上的笔记本、便签、每种饮料一杯，落地点和茶几相同，全部挂 `season: winter`。茶几、它上面的笔记本、便签和杯子挂 `seasonOff: winter`，前端在冬季藏起来。笔记本、笔、便签的零件来自 `table.py` 的 `notebook_part` / `pen_part` / `away_part`，杯子来自 `cups.py` 的 `cups()`，换个桌面高度复用。`python3 pixel/build.py --season winter` 出冬季样板图。
+
 ## 小人
 
 `sprites/faye.py` 按 `ACTIONS` 给每个动作输出一张 sprite sheet（`faye_<动作>.png`），站着的动作再带一张脚下的投影。每张都有自己的落地点（`Sprite.pos`，不用 `LAYOUT` 里 `faye` 那一项），manifest 里带 `faye: <动作>`，前端同一时间只显示一个。身体、头发、脸都是 `lib/figure.py` 的二维形状（椭圆、胶囊、多边形），自带法线，按右上方来光上色、抖动、描边；眼睛、嘴、腮红、发夹、Zzz 和裙子上的图案是文件里手画的字符格子。

@@ -32,7 +32,7 @@ type Config = {
     weathers: Weather[];
     storageKey: string;
     music: typeof music;
-    drinks: Record<string, { name: string; hot: boolean; season?: SeasonId; top: Point; bottom: Point }>;
+    drinks: Record<string, { name: string; hot: boolean; season?: SeasonId }>;
     drinkKey: string;
     coolMs: number;
     text: {
@@ -58,6 +58,12 @@ type Config = {
 type Picture = { src: string; caption?: string; note?: string; date?: string; original?: string };
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// data-season: only shown in that season. data-season-off: hidden in that season (the side table in winter).
+function inSeason(el: HTMLElement, seasons: Set<SeasonId>): boolean {
+    const { season, seasonOff } = el.dataset;
+    return (!season || seasons.has(season as SeasonId)) && (!seasonOff || !seasons.has(seasonOff as SeasonId));
+}
 
 function timeOfDay(cfg: Config, override: string | null): TimeOfDay {
     if (override && override in cfg.times) return override as TimeOfDay;
@@ -237,8 +243,8 @@ export function startRoom(root: HTMLElement) {
 
     // ---- seasonal decorations (?season=winter,newyear / all / none) ----
     const seasons = activeSeasons(params.get('season'));
-    for (const el of root.querySelectorAll<HTMLElement>('[data-season]')) {
-        el.hidden = !seasons.has(el.dataset.season as SeasonId);
+    for (const el of root.querySelectorAll<HTMLElement>('[data-season], [data-season-off]')) {
+        if (!el.dataset.cup) el.hidden = !inSeason(el, seasons); // cups are shown by startDrinks
     }
 
     // ---- string lights + winter candles: a warm pool on the wall around each flame ----
@@ -670,7 +676,8 @@ export function startRoom(root: HTMLElement) {
     const dialogs: Record<string, string> = { notebook: 'notebook', bookshelf: 'books', cart: 'drinks', note: 'note' };
     for (const [name, id] of Object.entries(dialogs)) {
         const dialog = root.querySelector<HTMLDialogElement>(`[data-room-dialog="${id}"]`)!;
-        root.querySelector(`[data-object="${name}"]`)?.addEventListener('click', () => dialog.showModal());
+        // The notebook is on the side table, or on the kotatsu in winter.
+        for (const el of root.querySelectorAll(`[data-object="${name}"]`)) el.addEventListener('click', () => dialog.showModal());
         dialog.addEventListener('click', (e) => {
             if (e.target === dialog) dialog.close(); // click on the backdrop
         });
@@ -754,7 +761,10 @@ function startDrinks(root: HTMLElement, cfg: Config, seasons: Set<SeasonId>, say
     const dialog = root.querySelector<HTMLDialogElement>('[data-room-dialog="drinks"]')!;
     const cart = root.querySelector<HTMLButtonElement>('[data-object="cart"]');
     const brews = new Map([...root.querySelectorAll<HTMLElement>('[data-brew]')].map((el) => [el.dataset.brew!, el]));
-    const cups = new Map([...root.querySelectorAll<HTMLElement>('[data-cup]')].map((el) => [el.dataset.cup!, el]));
+    // One cup per drink on the side table, and another on the kotatsu in winter.
+    const cups = [...root.querySelectorAll<HTMLElement>('[data-cup]')];
+    const cupOf = (id: string) => cups.find((el) => el.dataset.cup === id && inSeason(el, seasons))!;
+    const point = (el: HTMLElement, key: 'top' | 'bottom') => el.dataset[key]!.split(',').map(Number);
     const canvas = root.querySelector<HTMLCanvasElement>('[data-room-steam]')!;
     const ctx = canvas.getContext('2d')!;
     let poured: Poured | null = null;
@@ -785,8 +795,9 @@ function startDrinks(root: HTMLElement, cfg: Config, seasons: Set<SeasonId>, say
             return;
         }
         const drink = cfg.drinks[poured.id];
-        const [tx, ty] = drink.top;
-        const [bx, by] = drink.bottom;
+        const cup = cupOf(poured.id);
+        const [tx, ty] = point(cup, 'top');
+        const [bx, by] = point(cup, 'bottom');
         if (drink.hot) {
             if (bits.length < 7 && Math.random() < 0.25) {
                 bits.push({ x: tx + (Math.random() - 0.5) * 2, y: ty - 1, age: 0, life: 40 + Math.random() * 25, phase: Math.random() * 6 });
@@ -821,7 +832,7 @@ function startDrinks(root: HTMLElement, cfg: Config, seasons: Set<SeasonId>, say
     reducedMotion.addEventListener('change', startBits);
 
     const showCup = () => {
-        for (const [id, el] of cups) el.hidden = id !== poured?.id;
+        for (const el of cups) el.hidden = el.dataset.cup !== poured?.id || !inSeason(el, seasons);
         startBits();
     };
     showCup();

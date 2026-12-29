@@ -11,6 +11,7 @@ export const notebookLinks = [
 
 export const interactive: Record<string, 'notebook' | 'window' | 'album' | 'bookshelf' | 'cart'> = {
     notebook: 'notebook',
+    kotatsu_notebook: 'notebook', // the same notebook on the kotatsu in winter
     window: 'window',
     album: 'album',
     bookshelf: 'bookshelf',
