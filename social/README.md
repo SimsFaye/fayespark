@@ -34,4 +34,5 @@ social/
 - 录的长度取动作的一个完整循环（帧数 × 帧时长，见 `public/room/manifest.json`），GIF 首尾能接上。
 - GIF 用 `?scale=2` 截，裁成 736×720 的方形；视频用 `?scale=3` 截，裁成 1104×1080。都是整数倍，像素不会糊。
 - GIF 调色板用 `paletteuse=dither=none`，和抖动版看不出差别，文件更小。
+- 烟花是随机发射的。`20270101_新年烟花` 录的时候用 `addInitScript` 把 `Math.random` 换成固定种子（mulberry32，种子 1），每次录出来一样；参数是 `?time=night&weather=clear&faye=read&season=winter,newyear&scale=3`，时钟每帧推进 1000/30 毫秒，出 30 fps。烟花原速在视频里显得太快，所以又包了一层 `requestAnimationFrame`，把传给回调的时间戳按 0.2 倍缩放（在 `page.clock.install` 之后注入，否则会被假时钟覆盖）。只有烟花用这个时间戳，小人、烛光这些不受影响，烟花每秒走的步数从约 22 降到约 6。
 - 视频的声音是网站自己的合成代码离线渲染的：用 esbuild 把 `RoomSound`（八音盒华尔兹）和 `ambience.ts` 的 `fire` 打包，在 Chrome 里交给 `OfflineAudioContext` 渲染出 WAV，音量配比和网站一致（音量 0.6）。再整体拉到 −16 LUFS，首尾淡入淡出，混进 MP4。
